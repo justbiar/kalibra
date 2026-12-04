@@ -11,6 +11,8 @@ import { useNow } from "@/lib/useNow";
 import { poolStatus, stakeAmount, timeLeft, usd, useGithubLink, useProfile, useStake, type PoolSummary } from "@/lib/market";
 import { Badge, Progress } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { GetUsdcLink, EnterDemoButton } from "@/components/DemoBar";
+import { DEMO } from "@/lib/demo";
 import { TxButton } from "@/components/TxButton";
 
 export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: () => void }) {
@@ -58,7 +60,9 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
   } else if (!open) {
     cta = <button className="btn w-full py-3" disabled>Not accepting experts</button>;
   } else if (!address) {
-    cta = (
+    cta = DEMO ? (
+      <EnterDemoButton className="btn w-full py-3" label="Enter demo to apply" />
+    ) : (
       <button
         className="btn w-full py-3"
         disabled={connecting || !connectors[0]}
@@ -75,9 +79,9 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
     );
   } else if ((usdc.balance ?? 0n) < amount) {
     cta = (
-      <a href="https://faucet.circle.com" target="_blank" rel="noreferrer" className="btn w-full py-3">
-        Get test USDC to stake <Icon name="external" />
-      </a>
+      <GetUsdcLink className="btn w-full py-3">
+        Get test USDC to stake {!DEMO && <Icon name="external" />}
+      </GetUsdcLink>
     );
   } else if ((usdc.allowance ?? 0n) < amount) {
     cta = (

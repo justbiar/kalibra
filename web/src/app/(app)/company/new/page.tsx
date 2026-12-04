@@ -1,5 +1,6 @@
 "use client";
 
+import { GetUsdcLink } from "@/components/DemoBar";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { parseEventLogs, parseUnits, toHex } from "viem";
@@ -380,9 +381,7 @@ export default function NewProjectPage() {
               <p className="text-sm text-ink/60">
                 Two wallet steps: a transaction that locks {deposit} USDC in the escrow contract, then a free signature that uploads your
                 redacted tasks. Your USDC: {usdc.balance !== undefined ? usd(usdc.balance) : "–"}.{" "}
-                <a className="text-flame underline" href="https://faucet.circle.com" target="_blank" rel="noreferrer">
-                  Get test USDC
-                </a>
+                <GetUsdcLink className="text-flame underline">Get test USDC</GetUsdcLink>
               </p>
               {firstInvalid >= 0 ? (
                 <p className="text-sm text-flame">

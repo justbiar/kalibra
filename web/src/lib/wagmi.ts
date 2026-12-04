@@ -1,10 +1,14 @@
 import { createConfig, http, injected } from "wagmi";
 import { avalancheFuji } from "viem/chains";
 import type { Address } from "viem";
+import { DEMO, demoProvider } from "./demo";
 
 export const config = createConfig({
   chains: [avalancheFuji],
-  connectors: [injected()],
+  // The demo deployment connects throwaway in-browser wallets instead of an extension (see lib/demo.ts).
+  connectors: DEMO
+    ? [injected({ target: { id: "kalibraDemo", name: "Kalibra demo wallet", provider: () => demoProvider as never } })]
+    : [injected()],
   transports: {
     [avalancheFuji.id]: http(process.env.NEXT_PUBLIC_FUJI_RPC_URL || "https://api.avax-test.network/ext/bc/C/rpc"),
   },

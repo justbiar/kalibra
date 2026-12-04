@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Logo } from "@/components/Logo";
 import { ConnectButton } from "@/components/ConnectButton";
 import { SidebarLinks } from "@/components/AppSidebar";
+import { FujiNote } from "@/components/FujiNote";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
@@ -18,11 +19,7 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         </nav>
         <div className="space-y-3 px-1">
           <div className="rounded-xl bg-canvas px-3 py-2 text-[11px] leading-snug text-ink/55">
-            Avalanche Fuji testnet. Test USDC only, from the{" "}
-            <a className="underline" href="https://faucet.circle.com" target="_blank" rel="noreferrer">
-              Circle faucet
-            </a>
-            .
+            <FujiNote />
           </div>
           <ConnectButton />
         </div>

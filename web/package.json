@@ -10,8 +10,9 @@
     "abi": "node scripts/gen-abi.mjs",
     "e2e": "node --no-warnings scripts/e2e.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "deploy": "NEXT_PUBLIC_DEMO_URL=https://kalibra-demo.selfbiar.workers.dev opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "deploy:demo": "NEXT_PUBLIC_DEMO_MODE=1 NEXT_PUBLIC_POOL_ADDRESS=0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340 NEXT_PUBLIC_USDC_ADDRESS=0x9e1eB567330949E8AA709309fbCc67e5e405560A NEXT_PUBLIC_DEMO_URL= opennextjs-cloudflare build && opennextjs-cloudflare deploy --env demo"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DemoCta } from "@/components/DemoBar";
 import { LiveStats } from "@/components/LiveStats";
 
 const flow = [
@@ -37,6 +38,7 @@ export default function Home() {
             <Link href="/explore" className="btn-ghost px-7 py-3.5 text-base">
               Find paid work
             </Link>
+            <DemoCta className="btn-dark px-7 py-3.5 text-base" />
           </div>
         </div>
         <div className="halftone relative aspect-[5/4] overflow-hidden rounded-[2rem]">

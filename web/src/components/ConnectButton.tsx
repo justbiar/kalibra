@@ -2,6 +2,8 @@
 
 import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
 import { avalancheFuji } from "viem/chains";
+import { DEMO } from "@/lib/demo";
+import { EnterDemoButton } from "./DemoBar";
 
 export function ConnectButton() {
   const { address, isConnected, chainId } = useConnection();
@@ -11,6 +13,7 @@ export function ConnectButton() {
   const { switchChain } = useSwitchChain();
 
   if (!isConnected) {
+    if (DEMO) return <EnterDemoButton />;
     return (
       <button
         className="btn"

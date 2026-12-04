@@ -20,7 +20,27 @@
   "vars": {
     "NEXT_PUBLIC_FUJI_RPC_URL": "https://api.avax-test.network/ext/bc/C/rpc",
     "NEXT_PUBLIC_POOL_ADDRESS": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
-    "NEXT_PUBLIC_USDC_ADDRESS": "0x5425890298aed601595a70AB815c96711a31Bc65"
+    "NEXT_PUBLIC_USDC_ADDRESS": "0x5425890298aed601595a70AB815c96711a31Bc65",
+    "NEXT_PUBLIC_DEMO_URL": "https://kalibra-demo.selfbiar.workers.dev"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Demo deployment (kalibra-demo): throwaway in-browser wallets, its own KalibraPool paid in Demo USDC
+  // (an open MockUSDC), its own database. Build and deploy with `pnpm run deploy:demo`.
+  "env": {
+    "demo": {
+      "name": "kalibra-demo",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kalibra-demo" }],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "kalibra-demo-db", "database_id": "ff06d8c5-ecc9-4ca1-a7d3-ad102ee99b3a" }
+      ],
+      "vars": {
+        "NEXT_PUBLIC_FUJI_RPC_URL": "https://api.avax-test.network/ext/bc/C/rpc",
+        "NEXT_PUBLIC_POOL_ADDRESS": "0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340",
+        "NEXT_PUBLIC_USDC_ADDRESS": "0x9e1eB567330949E8AA709309fbCc67e5e405560A",
+        "NEXT_PUBLIC_DEMO_MODE": "1",
+        "NEXT_PUBLIC_DEMO_URL": ""
+      },
+      "observability": { "enabled": true }
+    }
+  }
 }
