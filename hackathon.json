@@ -1,0 +1,40 @@
+{
+  "$schema": "https://avax-defi-hackathon.vercel.app/template/hackathon.schema.json",
+  "event": "defi-hackathon-2026-12",
+  "project": {
+    "name": "Kalibra",
+    "oneLiner": "Decentralized AI data labeling and RLHF market where experts stake to join and get paid in USDC on Avalanche.",
+    "tracks": [
+      "payments"
+    ]
+  },
+  "team": [
+    {
+      "name": "Biar",
+      "github": "justbiar",
+      "role": "Solo builder: contracts, frontend, backend"
+    }
+  ],
+  "links": {
+    "repository": "https://github.com/justbiar/kalibra",
+    "demoVideo": "",
+    "liveDemo": "https://kalibra.selfbiar.workers.dev",
+    "pitchDeck": ""
+  },
+  "network": "fuji",
+  "l1Bonus": false,
+  "l1": null,
+  "deployments": [
+    {
+      "name": "KalibraPool",
+      "role": "USDC escrow per labeling pool, expert stakes and slashing, cumulative Merkle payouts with a company veto window",
+      "chainId": 43113,
+      "address": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
+      "deployTx": "0xe5e80b2de65dd8c7a229796095c1b64dba16a1c84d722285783294bc927bc5f6",
+      "verified": true
+    }
+  ],
+  "demoTransactions": [],
+  "mocked": [],
+  "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Anthropic Claude (claude-opus-5-5) drafts task sets; both only draft, a human reviews and funds."
+}

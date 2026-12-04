@@ -1,0 +1,153 @@
+import "server-only";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { promises as fs } from "node:fs";
+import path from "node:path";
+
+// Key-value JSON store. Cloudflare D1 (binding `DB`) when running on Cloudflare Workers,
+// otherwise a local JSON file for development. D1 is strongly consistent, unlike Workers KV.
+
+interface KV {
+  get<T>(key: string): Promise<T | null>;
+  set<T>(key: string, value: T): Promise<void>;
+}
+
+// Minimal slice of the D1 API used here (avoids pulling in @cloudflare/workers-types).
+type D1 = {
+  prepare(sql: string): { bind(...v: unknown[]): { first<T>(col?: string): Promise<T | null>; run(): Promise<unknown> } };
+  exec(sql: string): Promise<unknown>;
+};
+
+async function d1(): Promise<D1 | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    return ((env as unknown as { DB?: D1 }).DB ?? null) as D1 | null;
+  } catch {
+    return null; // not running on Workers (next dev / next start)
+  }
+}
+
+let tableReady: Promise<unknown> | null = null;
+function d1Store(db: D1): KV {
+  tableReady ??= db.exec("CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
+  return {
+    async get<T>(k: string) {
+      await tableReady;
+      const v = await db.prepare("SELECT value FROM kv WHERE key = ?").bind(k).first<string>("value");
+      return v === null ? null : (JSON.parse(v) as T);
+    },
+    async set(k, v) {
+      await tableReady;
+      await db
+        .prepare("INSERT INTO kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+        .bind(k, JSON.stringify(v))
+        .run();
+    },
+  };
+}
+
+function fileStore(): KV {
+  const file = process.env.KALIBRA_DB_FILE || path.join(process.cwd(), ".data", "db.json");
+  let chain = Promise.resolve();
+  const read = async (): Promise<Record<string, unknown>> => {
+    try {
+      return JSON.parse(await fs.readFile(/*turbopackIgnore: true*/ file, "utf8"));
+    } catch {
+      return {};
+    }
+  };
+  return {
+    get: async <T>(k: string) => ((await read())[k] as T) ?? null,
+    set: (k, v) => {
+      chain = chain.then(async () => {
+        const db = await read();
+        db[k] = v;
+        await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(file), { recursive: true });
+        await fs.writeFile(/*turbopackIgnore: true*/ file, JSON.stringify(db, null, 2));
+      });
+      return chain;
+    },
+  };
+}
+
+let local: KV | null = null;
+async function store(): Promise<KV> {
+  const db = await d1();
+  if (db) return d1Store(db);
+  return (local ??= fileStore());
+}
+
+export const kv: KV = {
+  get: async (k) => (await store()).get(k),
+  set: async (k, v) => (await store()).set(k, v),
+};
+
+// ---------------- data model ----------------
+
+import type { Choice } from "@/lib/signing";
+export type { Choice };
+
+export type Task = { id: string; prompt: string; a: string; b: string };
+
+export type Listing = {
+  title: string;
+  description: string;
+  category: string;
+  requirements: string;
+  companyName: string;
+};
+
+export type ExpertProfile = {
+  name: string;
+  headline: string;
+  expertise: string[];
+  github: string; // self-reported until GitHub OAuth lands
+  updatedAt: number;
+};
+
+export type PoolMeta = {
+  poolId: string;
+  company: string;
+  listing: Listing;
+  ratePerTask: string; // USDC base units (6 decimals) paid per accepted answer
+  tasks: Task[];
+  honeypots: Record<string, Choice>; // taskId -> correct answer. Never sent to experts.
+  salt: string;
+  createdAt: number;
+};
+
+export type Answer = { choice: Choice; activeMs: number; at: number; epoch?: number; paid?: boolean; reason?: string };
+
+export type Epoch = {
+  n: number;
+  root: `0x${string}`;
+  total: string;
+  values: [string, string, string][]; // [poolId, account, cumulativeAmount] in tree order
+  postTx: `0x${string}`;
+  slashes: { account: string; amount: string; tx: `0x${string}` }[];
+  at: number;
+  vetoed?: boolean;
+};
+
+const k = {
+  meta: (id: string) => `pool:${id}:meta`,
+  experts: (id: string) => `pool:${id}:experts`,
+  answers: (id: string, a: string) => `pool:${id}:ans:${a.toLowerCase()}`,
+  epochs: (id: string) => `pool:${id}:epochs`,
+  profile: (a: string) => `expert:${a.toLowerCase()}:profile`,
+};
+
+export const db = {
+  getMeta: (id: string) => kv.get<PoolMeta>(k.meta(id)),
+  setMeta: (m: PoolMeta) => kv.set(k.meta(m.poolId), m),
+  getExperts: async (id: string) => (await kv.get<string[]>(k.experts(id))) ?? [],
+  async addExpert(id: string, a: string) {
+    const list = await db.getExperts(id);
+    if (!list.includes(a.toLowerCase())) await kv.set(k.experts(id), [...list, a.toLowerCase()]);
+  },
+  getAnswers: async (id: string, a: string) => (await kv.get<Record<string, Answer>>(k.answers(id, a))) ?? {},
+  setAnswers: (id: string, a: string, v: Record<string, Answer>) => kv.set(k.answers(id, a), v),
+  getEpochs: async (id: string) => (await kv.get<Epoch[]>(k.epochs(id))) ?? [],
+  setEpochs: (id: string, v: Epoch[]) => kv.set(k.epochs(id), v),
+  getProfile: (a: string) => kv.get<ExpertProfile>(k.profile(a)),
+  setProfile: (a: string, v: ExpertProfile) => kv.set(k.profile(a), v),
+};

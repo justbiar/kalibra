@@ -1,0 +1,84 @@
+@import "tailwindcss";
+
+/* Kalibra visual language: warm light paper, near-black ink, one loud flame accent,
+   violet as the second voice, ultra-condensed display type and halftone dot fields. */
+
+@theme {
+  --color-canvas: #e3e2dd; /* page background */
+  --color-paper: #f7f6f2; /* cards and panels */
+  --color-ink: #0b0a0c; /* text */
+  --color-flame: #ff5a1f; /* primary action, key numbers */
+  --color-violet: #5b4cf0; /* secondary accent */
+  --color-lemon: #f3ef8c; /* highlights */
+  --color-mint: #1f9d6b; /* success */
+
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-card: 1.5rem;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+::selection {
+  background: var(--color-flame);
+  color: white;
+}
+
+@layer components {
+  /* Ultra-condensed display headline */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-stretch: 62%;
+    font-variation-settings: "wdth" 62;
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+  }
+
+  .card {
+    @apply rounded-[var(--radius-card)] bg-paper p-6;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-flame px-5 py-2.5 text-sm font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-dotted border-ink/70 px-5 py-2.5 text-sm font-medium text-ink transition hover:bg-ink hover:text-paper disabled:opacity-40;
+  }
+
+  .btn-dark {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-paper transition hover:bg-ink/85 disabled:opacity-40;
+  }
+
+  .field {
+    @apply w-full rounded-2xl border border-ink/10 bg-white px-4 py-2.5 text-ink outline-none transition focus:border-flame;
+  }
+
+  .eyebrow {
+    @apply text-xs font-medium uppercase tracking-[0.18em] text-ink/50;
+  }
+
+  /* Halftone dot field: flame dots fading into a violet ground */
+  .halftone {
+    background-color: var(--color-violet);
+    background-image:
+      radial-gradient(circle at center, var(--color-flame) 0 42%, transparent 46%),
+      linear-gradient(110deg, transparent 20%, color-mix(in oklab, var(--color-flame) 55%, transparent) 75%, var(--color-flame));
+    background-size:
+      12px 12px,
+      100% 100%;
+    -webkit-mask-image: none;
+  }
+
+  .halftone-soft {
+    background-image: radial-gradient(circle, color-mix(in oklab, var(--color-ink) 9%, transparent) 1.4px, transparent 1.6px);
+    background-size: 14px 14px;
+  }
+}

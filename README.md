@@ -1,0 +1,296 @@
+# Kalibra
+
+**A decentralized RLHF and AI data-labeling market on Avalanche: companies lock USDC for a labeling project, domain experts stake to join, and payouts are claimed onchain against a Merkle root the company can veto.**
+
+---
+
+## 1. At a glance
+
+| | |
+|---|---|
+| **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
+| **Challenge / track** | Payments & Stablecoins |
+| **Short description** | Experts who label data for AI labs (on Scale, Outlier, Mercor and similar) get paid late and opaquely, and lose accounts without explanation; the labs fight bots and low-effort answers. Kalibra puts each project's budget in a USDC escrow on Avalanche, makes experts stake to join and slashes them when they fail hidden check tasks, and pays out through cumulative Merkle claims with a company veto window. Payment is guaranteed by the contract, quality is backed by stake, and every payout can be recomputed from published leaf lists. |
+| **Repository** | https://github.com/justbiar/kalibra |
+| **Live demo** | https://kalibra.selfbiar.workers.dev (Next.js on Cloudflare Workers, talks to KalibraPool on Fuji) |
+| **Demo video** | Not recorded yet; the link is added here before submission |
+| **Pitch deck** | N/A: the demo video and this README carry the pitch |
+| **Network** | Avalanche Fuji (43113) |
+| **L1 bonus claimed** | No |
+| **Tech stack** | Solidity, Foundry, OpenZeppelin, Next.js 16, wagmi, viem, Cloudflare Workers + D1, OpenZeppelin merkle-tree, MCP |
+| **Team** | Biar (solo), see [Team](#14-team) |
+| **Status** | Partially working: contract live and verified on Fuji, live frontend and API; the full flow passes an end-to-end script on a local chain, demo transactions on Fuji are not recorded yet |
+
+## 2. Event partner technologies
+
+**Partner(s) of this event:** Avalanche (main). DT Cloud and Boundless (supporters).
+
+**Did you use the partner's products?** Yes: Avalanche C-Chain (Fuji) with Circle's USDC on it. DT Cloud and Boundless: no, this version needs neither extra compute nor ZK proofs.
+
+**What Avalanche does in this product:** every value transfer runs on Avalanche C-Chain. The company's project budget sits in the KalibraPool escrow in USDC, experts stake USDC to join, slashed stake flows back into the budget, and experts claim their earnings with Merkle proofs. Fast finality matters for the UX: an expert stakes and starts working in the same minute, and a claim lands in the wallet within seconds once the challenge window closes. Low fees make per-task micro-payouts viable, and a cumulative root lets an expert claim many small earnings in one transaction.
+
+**What you would lose on another EVM chain:** nothing specific in the contract itself; it is plain Solidity. We chose Avalanche because native Circle USDC on C-Chain, sub-second finality and low fees fit a payment rail for a global workforce paid in stablecoins, and because the roadmap items (eERC for private earnings, an own L1 for the market) are Avalanche features.
+
+| Partner | Product | What it does in your project | How central is it? |
+|---|---|---|---|
+| Avalanche | C-Chain (Fuji testnet) | Hosts KalibraPool: escrow, stakes, slashing, Merkle claims, veto window | Core (the project does not work without it) |
+| Avalanche | Native USDC on C-Chain (Circle) | The unit of every payment, stake, fee and payout | Core |
+| Avalanche | Avalanche MCP server | Docs and contract lookups while building (through Claude Code) | Minor (build tooling) |
+
+**Bonus tasks attempted:** None.
+
+## 3. Onchain deployments
+
+### 3.1 Contracts
+
+| Network | Contract / purpose | Address | Explorer link | Verified source |
+|---|---|---|---|---|
+| Avalanche Fuji (43113) | KalibraPool: USDC escrow, expert stakes and slashing, cumulative Merkle claims with veto window | `0x260366133dE7c49e5f93d234a76615Daa0ecc4e1` | [Snowtrace](https://testnet.snowtrace.io/address/0x260366133dE7c49e5f93d234a76615Daa0ecc4e1) · [deploy tx](https://testnet.snowtrace.io/tx/0xe5e80b2de65dd8c7a229796095c1b64dba16a1c84d722285783294bc927bc5f6) | Yes |
+| Avalanche Fuji (43113) | USDC (Circle test token, not ours): every payment, stake and payout | `0x5425890298aed601595a70AB815c96711a31Bc65` | [Snowtrace](https://testnet.snowtrace.io/address/0x5425890298aed601595a70AB815c96711a31Bc65) | Circle |
+
+### 3.2 Transactions the demo shows
+
+| What happens | Network | Explorer link |
+|---|---|---|
+| Not recorded yet: create pool, stake, settle (postRoot and slash), claim. Added here once the demo runs on Fuji | Avalanche Fuji (43113) | N/A until then |
+
+### 3.3 Own Avalanche L1
+
+N/A: we run on C-Chain. An own L1 is on the roadmap (section 13), not in this build.
+
+| | |
+|---|---|
+| **Name / chain ID** | N/A |
+| **RPC URL** | N/A |
+| **Explorer** | N/A |
+| **Gas token, validators, allowlists** | N/A |
+| **Why not C-Chain** | N/A: we use C-Chain |
+
+## 4. Built at the event
+
+- **First commit of the project:** 4 Dec 2026 (Istanbul, UTC+3), see the commit history. Work started after kickoff (2 Dec 2026, 19:00); the code was not under git before, so the history starts with one initial commit. The KalibraPool deploy transaction above is also after kickoff.
+- **Open-source libraries / starter kits:** [DeFi Hackathon template](https://github.com/Zireaelst/defi-hackathon-template), [OpenZeppelin Contracts 5.7](https://github.com/OpenZeppelin/openzeppelin-contracts) (MerkleProof, SafeERC20, ReentrancyGuard, AccessControl), [forge-std](https://github.com/foundry-rs/forge-std), [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app), [@openzeppelin/merkle-tree](https://github.com/OpenZeppelin/merkle-tree), [wagmi](https://wagmi.sh), [viem](https://viem.sh), [@opennextjs/cloudflare](https://opennext.js.org/cloudflare), [@modelcontextprotocol/sdk](https://github.com/modelcontextprotocol/typescript-sdk), [@anthropic-ai/sdk](https://github.com/anthropics/anthropic-sdk-typescript), [zod](https://zod.dev), Tailwind CSS.
+- **How you used AI:** Claude Code (Claude Opus 5.5) with the Avalanche MCP server wrote most of the code with me: the contract and its Foundry tests, the Next.js frontend and API routes, the settlement and Merkle logic, the Cloudflare deploy, the MCP server and this README. I designed the mechanism, and reviewed and tested the output. Inside the product, a DeepSeek model (through OpenRouter) runs the "Kalibra AI" project assistant and Claude drafts task sets (section 10).
+
+---
+
+## 5. Problem
+
+AI labs buy expert feedback (RLHF, preference data, evaluations) through platforms like Scale AI, Outlier and Mercor. I work on these platforms myself, so this is first-hand:
+
+- **Experts carry the payment risk.** Pay arrives weeks later, rates change mid-project, and accounts are paused without explanation, sometimes with unpaid work on them. Experts outside the US and EU also depend on PayPal or bank rails that are slow, expensive or unavailable.
+- **Companies carry the quality risk.** Bots and low-effort labelers pollute data sets. Catching them needs reviewers and gold-standard tasks, and a banned cheater signs up again because cheating costs nothing.
+- **Nobody can check the books.** Neither side can verify how much was earned, how much was paid, or why an answer was rejected.
+
+Concrete scenario: a lab hires 50 Solidity experts to rank model answers for a week. Today the experts trust that the platform will pay, and the lab trusts that the platform filtered the bots. Both trusts fail regularly.
+
+## 6. Solution
+
+Kalibra replaces both trusts with a contract on Avalanche.
+
+1. **The company posts a project.** It describes the work, uploads tasks (two model responses per prompt), marks some as hidden check tasks with known answers, and locks the budget in USDC in KalibraPool. Only a salted hash of the check answers goes onchain, so they stay secret. Task text is redacted in the browser before it leaves the machine (API keys, tokens, private keys, emails, IBANs, phone numbers, high-entropy strings).
+2. **Experts stake to join.** An expert connects a wallet, fills a profile and stakes USDC (the project's minimum stake). Stake is skin in the game.
+3. **Experts work.** They compare response A and B for each prompt. Check tasks look like any other task. Active time per task is tracked as a helper signal against bots.
+4. **Settlement.** The operator settles an epoch: experts who failed a check task are slashed onchain and their stake goes into the project budget; everyone else earns the per-task rate. A cumulative Merkle root of all earnings is posted with `postRoot`, and the leaf list is published so anyone can recompute it.
+5. **Challenge window.** The company can veto a root during the window. After that, it is final.
+6. **Claim.** Experts claim their USDC with a Merkle proof and receive only the difference to what they already claimed. After the project ends, experts withdraw their stake and the company takes back any budget no root assigned.
+
+**What makes it different:** payment is guaranteed by an escrow the platform cannot touch, and cheating has a price (slashed stake) instead of a ban. Payouts are verifiable: the root, the total and the leaf list are public.
+
+**Business model:** a platform fee of 2.5% of each project budget, taken at deposit (capped at 10% in the contract). Companies pay it; experts keep 100% of their earnings. Roadmap revenue: selling finished data sets to AI agents per request, with royalties back to contributors.
+
+## 7. Demo
+
+Live: https://kalibra.selfbiar.workers.dev. Key screens: the landing page with live pool stats read from the contract; Explore (open projects); the apply drawer (connect, profile, stake); the task workspace (A/B choice with keyboard shortcuts, answer history, claim); Earnings; and Post a project (with Kalibra AI or manually, browser redaction, review and fund).
+
+**How to try it:**
+
+1. Add Avalanche Fuji to your wallet. Get test AVAX from the [Avalanche faucet](https://build.avax.network/console/primary-network/faucet) and test USDC from [Circle's faucet](https://faucet.circle.com) (pick Avalanche Fuji).
+2. As a company: open **Post a project**, pick **With Kalibra AI**, describe what you want labeled, answer its questions, then review the draft and fund it (approve, then create the pool). Or fill the form manually and paste an API key into a task to see it turn into `[REDACTED]`.
+3. As an expert (a second wallet): open **Explore**, pick the project, complete the profile, **Stake & join**, then answer tasks and submit.
+4. Back as the company: open **My projects** and **Settle**. After the challenge window, the expert claims on the **Earnings** page.
+
+Without a wallet you can still browse the site, chat with Kalibra AI and call the MCP server.
+
+## 8. Architecture
+
+```mermaid
+flowchart LR
+    Company([Company]) --> Web[Next.js app on Cloudflare Workers]
+    Expert([Expert]) --> Web
+    Web --> Wallet[Browser wallet: wagmi + viem]
+    Wallet -->|createPool, stake, vetoRoot, claim, withdrawStake, closePool| Pool[(KalibraPool on Fuji)]
+    Pool <-->|USDC transfers| USDC[(Circle USDC on Fuji)]
+    Web -->|EIP-191 signed requests| API[API routes: tasks, answers, settle, payouts]
+    API --> D1[(Cloudflare D1: tasks, answers, epochs, leaf lists)]
+    API -->|operator key: postRoot, slash| Pool
+    API -->|reads pools and stakes| Pool
+    Web --> Assistant[Kalibra AI assistant]
+    Assistant --> LLM[DeepSeek via OpenRouter]
+    Web --> Gen[Task generator]
+    Gen --> Claude[Anthropic Claude]
+    Agents([Claude, ChatGPT, Gemini as MCP clients]) --> MCP[MCP server at /api/mcp]
+    MCP --> D1
+    MCP -->|reads| Pool
+```
+
+**Components**
+
+| Component | Responsibility | Tech |
+|---|---|---|
+| KalibraPool | Escrow per project, stakes, slashing, cumulative Merkle roots with veto window, claims, fees | Solidity 0.8.28, OpenZeppelin 5.7 |
+| Web app | Expert pages (Explore, Work, Earnings, Profile) and company pages (Post a project, My projects); browser redaction; wallet transactions | Next.js 16 App Router, Tailwind 4, wagmi 3, viem 2 |
+| API routes | Task upload (checked against the onchain check-answer hash), answer intake (needs a stake), settlement, payouts and proofs, profiles; every write is an EIP-191 signed request | Next.js route handlers on Cloudflare Workers |
+| Settlement | Grades answers, slashes cheaters, builds the cumulative tree, posts the root, handles vetoed epochs | @openzeppelin/merkle-tree, viem operator wallet |
+| Data store | Tasks, answers, epochs, leaf lists, profiles, AI drafts | Cloudflare D1 |
+| Kalibra AI | Chat assistant that interviews a company and drafts a project | DeepSeek model via OpenRouter |
+| Task generator | Drafts task sets with check tasks from a brief | Anthropic Claude |
+| MCP server | Lets AI assistants list projects, read expert earnings and draft projects | @modelcontextprotocol/sdk, Streamable HTTP |
+
+**Key flows:** *Settle and claim.* The company or the operator calls `POST /api/pools/:id/settle` with a signed message. The server loads every expert's new answers, checks them against the hidden check answers, and calls `slash` on the contract for each expert who failed one (their stake moves into the budget). Answers given in under 3 seconds of active time are not paid. Everyone else earns the per-task rate, added to their previous cumulative total. The server builds a StandardMerkleTree of `(poolId, account, cumulative)`, calls `postRoot(poolId, root, total)` and stores the leaf list. The contract refuses a total above the budget or below the last final total. When the challenge window passes without a veto, the root is final, `GET /api/pools/:id/payouts` returns the expert's proof, and `claim` pays `cumulative - claimedOf` in USDC.
+
+**Design decisions:**
+- **Cumulative Merkle roots instead of per-answer transfers.** One root per epoch pays any number of experts and tasks, and an expert can claim many epochs in one transaction. A new root can never lower the total, so a claim is never undone.
+- **Bounded operator.** Grading runs off-chain, so the operator is a trusted role, but its power is bounded onchain: it cannot post more than the budget, the company can veto any root during its window, leaf lists are public, check answers are committed onchain before anyone works, and stakes can no longer be slashed once they unlock.
+- **Economic anti-cheat.** Stake plus hidden check tasks plus slashing make cheating cost money. Activity tracking is only a helper signal.
+
+### 8.1 Security and risks
+
+All contract tests are in `contracts/test/KalibraPool.t.sol`: 30 Foundry tests, including 2 fuzz tests at 512 runs each. `web/scripts/e2e.ts` runs the whole backend and contract flow against a local chain.
+
+| Risk | Applies? | How it is handled | Test |
+|---|---|---|---|
+| Reentrancy | Yes | `nonReentrant` on every function that moves USDC (createPool, topUp, closePool, stake, withdrawStake, claim); state updated before transfers; SafeERC20 | `test_claim_twiceReverts`, `test_claim_cumulativePaysOnlyDelta`, `test_withdrawStake_onlyAfterEndAndWindow` |
+| Oracle manipulation / stale prices | No | No price feeds; every amount is in USDC | N/A |
+| Liquidation / insolvency / bad debt | Yes (solvency) | A root's total cannot exceed the pool budget; claims cannot exceed the final root total; close refunds only `budget - rootTotal`; stakes are tracked apart from the budget | `testFuzz_solvency`, `test_postRoot_totalAboveBudgetReverts`, `test_closePool_refundsUnassignedBudgetOnly`, `test_closePool_waitsForLatePendingRoot` |
+| Access control (admin, upgrade, pause) | Yes | AccessControl: OPERATOR_ROLE for postRoot and slash, DEFAULT_ADMIN_ROLE for setFee (capped at 10%). Only the pool's company can veto or close. No upgrade proxy, no pause. Slash is bounded by the stake and blocked once stakes unlock | `test_postRoot_onlyOperator`, `test_slash_onlyOperatorAndBounded`, `test_slash_afterStakesUnlockReverts`, `test_veto_onlyCompany`, `test_setFee_onlyAdminAndCapped`, `testFuzz_cannotClaimForOthers` |
+| Decimals and rounding | Yes | USDC has 6 decimals everywhere; the fee is `deposit * feeBps / 10000`, rounded down in the company's favour; payouts are integer amounts set off-chain | `test_createPool_locksDepositAndTakesFee`, `test_topUp_addsToBudgetWithoutFee` |
+| Front-running / MEV | Low | Claims are bound to `msg.sender` through the leaf, so a copied proof is useless to anyone else. Check answers are committed as a salted hash at pool creation | `testFuzz_cannotClaimForOthers`, `test_claim_wrongAmountOrProofReverts` |
+| First-depositor / share inflation (vaults) | No | No shares; budgets and stakes are plain per-pool balances | N/A |
+| Operator posts a bad root | Yes | Challenge window (60 seconds to 7 days, set per pool) with company veto; root total cannot decrease; leaf lists published | `test_veto_companyCanRejectWithinWindow`, `test_veto_afterWindowReverts`, `test_claim_duringChallengeWindowReverts`, `test_postRoot_totalCannotDecrease` |
+| Funds stuck | Yes | Stakes are withdrawable after `endTime + challengeWindow`; unassigned budget returns to the company through closePool; topUp rejects closed pools | `test_withdrawStake_onlyAfterEndAndWindow`, `test_closePool_refundsUnassignedBudgetOnly`, `test_topUp_revertsOnZeroUnknownOrClosed` |
+| Secrets in task data | Yes | Redaction runs in the company's browser before upload; check answers are never returned by the API | e2e: "tasks API hides honeypots" |
+
+**Static analysis:** Not run (Slither is not installed in this environment).
+
+## 9. Tech stack
+
+| Layer | Technology | Why this choice |
+|---|---|---|
+| Contracts | Solidity 0.8.28, Foundry, OpenZeppelin 5.7 | Audited primitives (MerkleProof, SafeERC20, ReentrancyGuard, AccessControl); fast fuzz testing |
+| Frontend | Next.js 16 (App Router), React 19, Tailwind CSS 4, wagmi 3, viem 2, TanStack Query | One codebase for pages and API; typed contract calls |
+| Backend / indexing | Next.js route handlers on Cloudflare Workers (@opennextjs/cloudflare), Cloudflare D1 | Public deploy with a real database and secrets and no server to run; chain state is read directly, no indexer |
+| Oracles / data | N/A | Everything is in USDC; no price data needed |
+| AI / ML | DeepSeek (`deepseek/deepseek-v4.1-flash` via OpenRouter), Anthropic Claude (`claude-opus-5-5`), MCP TypeScript SDK | Cheap, fast chat for the assistant; structured task generation from Claude; MCP so outside agents can use Kalibra |
+| Blockchain | Avalanche Fuji C-Chain, Circle USDC, Snowtrace (Routescan) verification | Stablecoin payments with fast finality and low fees |
+
+## 10. AI and agents
+
+- **Model(s) and provider:** "Kalibra AI", the project assistant on **Post a project**, runs DeepSeek's flash model through OpenRouter (`deepseek/deepseek-v4.1-flash`, key `OPENROUTER_API_KEY`), or through DeepSeek's own API (`deepseek-flash`, key `DEEPSEEK_API_KEY`) when that key is set instead. Anthropic `claude-opus-5-5` drafts task sets from a brief in the manual form (key `ANTHROPIC_API_KEY`). Both run server-side and only when their key is set as a Worker secret; without a key the feature returns 503 and the manual form still works. On the live site the assistant is on; the Claude generator stays off until its key is set.
+- **What the AI decides on its own:** it only drafts. It proposes the listing, tasks, check tasks with their correct answers, and a budget. A human reviews and edits every task, then funds the project with their own wallet. The AI never signs, stakes, settles or pays.
+- **Tools / onchain actions available to the agent:** none onchain. Kalibra is also a remote MCP server at `/api/mcp` (Streamable HTTP, stateless), so Claude, ChatGPT, Gemini or any MCP client can call five tools: `kalibra_overview`, `list_projects`, `get_project`, `get_expert_summary` (read-only) and `create_project_draft`, which stores a draft for 7 days and returns a review link. Funding, staking, answering and claiming always happen in the browser wallet.
+- **Agent loop:** none of our own. The assistant answers one chat message at a time; MCP clients run their own loop.
+- **Guardrails:** model output is parsed and clamped on the server (1-20 tasks, 1-5 check tasks, field lengths, numeric ranges); response sides and task order are shuffled server-side so a check task's answer or position gives nothing away; generated text goes through the same browser redaction before upload; funding is blocked while any wizard step is invalid; per-IP and per-wallet daily limits on every AI and MCP endpoint. Messages typed into the assistant are sent to OpenRouter (DeepSeek), and task briefs to Anthropic, which the UI states.
+
+## 11. Getting started
+
+**Prerequisites:** Node.js 22+, pnpm 10, Foundry, and a wallet with Fuji test AVAX from https://build.avax.network/console/primary-network/faucet. A Cloudflare account only if you deploy the web app.
+
+```bash
+git clone https://github.com/justbiar/kalibra
+cd kalibra
+cp .env.example .env   # then add your own keys
+
+# contracts
+cd contracts
+forge install --no-git foundry-rs/forge-std@v1.17.0 OpenZeppelin/openzeppelin-contracts@v5.7.0
+forge test
+forge script script/Deploy.s.sol --rpc-url fuji --broadcast   # only to deploy your own
+
+# web app (in dev it reads PRIVATE_KEY and the AI keys from ../.env)
+cd ../web
+pnpm install
+pnpm dev            # http://localhost:3000
+pnpm run deploy     # Cloudflare Workers; set secrets with: npx wrangler secret put <NAME>
+```
+
+**Environment variables:** variable names and what they are for. Values stay in your own `.env`, which is never committed.
+
+| Variable | Required | What it is for |
+|---|---|---|
+| `FUJI_RPC_URL` | Yes | Fuji RPC endpoint |
+| `PRIVATE_KEY` | Only to deploy, and as the operator key in local dev | Fuji-only deployer key; the web app uses it as `OPERATOR_PRIVATE_KEY` in dev |
+| `USDC_ADDRESS`, `OPERATOR_ADDRESS`, `TREASURY_ADDRESS`, `FEE_BPS` | Only to deploy | Constructor arguments of KalibraPool |
+| `OPERATOR_PRIVATE_KEY` | Yes for settlement (Worker secret) | Wallet with OPERATOR_ROLE that posts roots and slashes |
+| `OPERATOR_API_SECRET` | No | Lets a cron call settle with a bearer token |
+| `NEXT_PUBLIC_FUJI_RPC_URL`, `NEXT_PUBLIC_POOL_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | Yes (web) | Public chain config, set in `web/wrangler.jsonc` |
+| `OPENROUTER_API_KEY` | No | Kalibra AI assistant through OpenRouter |
+| `DEEPSEEK_API_KEY` | No | Kalibra AI assistant through DeepSeek's own API (alternative) |
+| `ANTHROPIC_API_KEY` | No | Claude task generator |
+
+**Tests:** `cd contracts && forge test` runs 30 tests: every function that moves funds, their failure paths, access control, and two fuzz tests for solvency and claim ownership. `web/scripts/e2e.ts` runs the backend and contract flow on a local anvil chain (upload, stake, answer, settle with a slash, challenge window, claim, veto); its header explains the setup.
+
+## 12. Project structure
+
+```text
+.
+├── contracts/            Foundry project
+│   ├── src/              KalibraPool.sol, MockUSDC.sol (tests and local runs only)
+│   ├── test/             KalibraPool.t.sol
+│   ├── script/           Deploy.s.sol
+│   └── broadcast/        Fuji deploy record
+├── web/                  Next.js app, deployed to Cloudflare Workers
+│   ├── src/app/(marketing)/   landing page
+│   ├── src/app/(app)/         explore, work, earnings, profile, company pages
+│   ├── src/app/api/           pools, tasks, answers, settle, payouts, assistant, generate-tasks, drafts, mcp
+│   ├── src/server/            chain access, settlement, store, AI providers, MCP server
+│   ├── src/lib/               ABI, signing, browser redaction, hooks
+│   └── scripts/e2e.ts         end-to-end test against a local chain
+├── hackathon.json        facts for the jury and the judge tool
+├── scripts/              check-submission.mjs
+└── docs/                 example files from the template
+```
+
+## 13. What works, what does not
+
+| Feature | Status | Notes |
+|---|---|---|
+| KalibraPool on Fuji (escrow, stake, slash, Merkle claim, veto, close) | ✅ Working | Deployed and verified; 30 Foundry tests |
+| Live web app with wallet flows | ✅ Working | All pages live; wallet flows tested end to end on a local chain, not yet recorded on Fuji |
+| Settlement (grading, slashing, root posting, vetoed epochs) | ✅ Working | Covered by the e2e script |
+| Browser redaction of secrets and personal data | ✅ Working | Regex rules plus an entropy pass, before upload |
+| Kalibra AI project assistant | ✅ Working | Live through OpenRouter |
+| Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
+| MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
+| Demo transactions on Fuji | ❌ Not started | Needs test USDC in two wallets; added to section 3.2 when done |
+| Expert identity (GitHub OAuth, ORCID, zkTLS) | ❌ Not started | Profiles are self-declared for now |
+| Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
+| Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |
+
+Nothing in the product is mocked. `MockUSDC.sol` exists only for tests and local runs; the live app uses Circle's USDC.
+
+**Known limitations:** grading runs off-chain, so the operator is trusted within the limits in section 8.1; expert skills are self-declared; check tasks and active time are the only quality signals; one operator wallet settles every pool.
+
+**Next steps:** real expert verification (GitHub OAuth, then zkTLS for degrees and employers); multisig or optimistic-oracle root posting; private earnings with eERC; selling finished data sets to AI agents with royalties to contributors; a pilot with one AI lab and 20 experts. Needs: a design-partner lab, an audit, and time.
+
+## 14. Team
+
+| Name | Role in this project | GitHub | Contact (X / LinkedIn) |
+|---|---|---|---|
+| Biar | Solo builder: mechanism design, contracts, frontend, backend | [@justbiar](https://github.com/justbiar) | Through GitHub |
+
+**After the hackathon:** yes. I work on AI data platforms myself and want to keep building Kalibra part time, starting with a pilot.
+
+## 15. Anything else
+
+- **Founder-market fit:** I work on AI data platforms (DataAnnotation, Mercor) myself, so I know the expert side of this market first-hand.
+- **Why stake works here:** a ban costs a cheater nothing because they sign up again; a slashed stake costs them money every time.
+- **Why the company has a veto but cannot take the money:** the veto only blocks a pending root; the budget stays in escrow, and earnings that are already final are never reduced.
+
+## 16. License
+
+MIT, see [LICENSE](LICENSE).
+
+---
+
+<sub>Built at the DeFi Hackathon by 4Vision × Team1 Türkiye. Started from the DeFi Hackathon template, based on the <a href="https://github.com/Team1-Turkiye/hackathon-template">Team1 Türkiye hackathon template</a>.</sub>

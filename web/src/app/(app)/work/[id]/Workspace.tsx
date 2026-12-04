@@ -1,0 +1,316 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
+import { useConnection, useReadContract } from "wagmi";
+import { kalibraPoolAbi } from "@/lib/abi";
+import { EXPLORER, POOL_ADDRESS } from "@/lib/wagmi";
+import { getJson, useSignedPost } from "@/lib/api";
+import { useActiveTime } from "@/lib/useActiveTime";
+import { useNow } from "@/lib/useNow";
+import { poolStatus, timeLeft, usd, usePoolList, type PayoutRes, type TasksRes } from "@/lib/market";
+import type { Choice } from "@/lib/signing";
+import { Badge, Empty, Progress, StatCard } from "@/components/ui";
+import { ConnectButton } from "@/components/ConnectButton";
+import { Icon } from "@/components/Icon";
+import { TxButton } from "@/components/TxButton";
+
+type Draft = Record<string, { choice: Choice; activeMs: number }>;
+
+export function Workspace({ id }: { id: string }) {
+  const valid = /^\d+$/.test(id);
+  const poolId = valid ? BigInt(id) : 0n;
+  const { address } = useConnection();
+  const signedPost = useSignedPost();
+  const now = useNow(1000);
+  const pools = usePoolList();
+  const pool = pools.data?.find((p) => p.id === id);
+
+  const [draft, setDraft] = useState<Draft>({});
+  const [msg, setMsg] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const tasksQ = useQuery({
+    queryKey: ["tasks", id, address],
+    queryFn: () => getJson<TasksRes>(`/api/pools/${id}/tasks?address=${address}`),
+    enabled: Boolean(address) && valid,
+  });
+  const payoutQ = useQuery({
+    queryKey: ["payouts", id, address],
+    queryFn: () => getJson<PayoutRes>(`/api/pools/${id}/payouts?address=${address}`),
+    enabled: Boolean(address) && valid,
+    refetchInterval: 15_000,
+  });
+  const claimed = useReadContract({
+    address: POOL_ADDRESS as `0x${string}`,
+    abi: kalibraPoolAbi,
+    functionName: "claimedOf",
+    args: [poolId, address!],
+    query: { enabled: Boolean(address && POOL_ADDRESS) && valid },
+  });
+
+  const data = tasksQ.data;
+  const todo = useMemo(() => (data?.tasks ?? []).filter((t) => !data?.answers[t.id] && !draft[t.id]), [data, draft]);
+  const current = todo[0];
+  const activeMs = useActiveTime(current?.id ?? "done");
+  const status = pool ? poolStatus(pool, now) : null;
+  const open = status?.tone === "open";
+
+  const pick = (c: Choice) => current && open && setDraft((d) => ({ ...d, [current.id]: { choice: c, activeMs } }));
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") return;
+      if (e.key === "1" || e.key.toLowerCase() === "a") pick("A");
+      if (e.key === "2" || e.key.toLowerCase() === "b") pick("B");
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  if (!valid) return <Empty title="Unknown project" />;
+  if (!address) {
+    return (
+      <Empty title="Connect your wallet" action={<ConnectButton />}>
+        Your workspace opens after you connect the wallet you staked with.
+      </Empty>
+    );
+  }
+  const error = (tasksQ.error || payoutQ.error)?.message;
+  if (error) return <p className="text-sm text-red-600">{error}</p>;
+  if (!data) return <p className="text-sm text-ink/55">Loading workspace…</p>;
+  if (!data.staked && Object.keys(data.answers).length === 0) {
+    return (
+      <Empty
+        title="You have not joined this project"
+        action={
+          <Link href={`/explore?pool=${id}`} className="btn">
+            View project and apply
+          </Link>
+        }
+      >
+        Complete the application (profile and stake) to unlock its tasks.
+      </Empty>
+    );
+  }
+
+  const total = data.tasks.length;
+  const answeredCount = Object.keys(data.answers).length;
+  const draftCount = Object.keys(draft).length;
+  const done = answeredCount + draftCount;
+  const taskById = Object.fromEntries(data.tasks.map((t) => [t.id, t]));
+
+  const cumulative = BigInt(payoutQ.data?.mine?.cumulative ?? "0");
+  const claimedAmt = claimed.data ?? 0n;
+  const claimable = cumulative > claimedAmt ? cumulative - claimedAmt : 0n;
+  const pending = payoutQ.data?.pending;
+  const pendingMine = pending
+    ? BigInt(payoutQ.data?.epochs.find((e) => e.root === pending.root)?.values.find((v) => v[1].toLowerCase() === address.toLowerCase())?.[2] ?? "0")
+    : 0n;
+  const inReview = pendingMine > cumulative ? pendingMine - cumulative : 0n;
+
+  const refresh = () => {
+    tasksQ.refetch();
+    payoutQ.refetch();
+    claimed.refetch();
+  };
+
+  async function submit() {
+    setSubmitting(true);
+    setMsg("Sign your answers in the wallet. Signing is free and sends no transaction.");
+    try {
+      const r = await signedPost<{ accepted: number }>(`/api/pools/${id}/answers`, "submit-answers", id, { answers: draft });
+      setMsg(`${r.accepted} answer(s) submitted. They are paid when the company settles the next epoch.`);
+      setDraft({});
+      refresh();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="space-y-1">
+          <Link href="/work" className="flex items-center gap-1 text-sm text-ink/55 hover:text-ink">
+            <Icon name="arrowLeft" className="h-3.5 w-3.5" /> My work
+          </Link>
+          <h1 className="text-2xl font-semibold">{data.listing?.title ?? `Project #${id}`}</h1>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-ink/55">
+            {data.listing?.companyName} · {usd(data.ratePerTask)} USDC per accepted answer
+            {status?.label && <Badge tone={status.tone}>{status.label}</Badge>}
+            {pool && open && <Badge>{timeLeft(pool.endTime, now)}</Badge>}
+          </div>
+        </div>
+        <div className="w-full max-w-xs space-y-1.5">
+          <div className="flex justify-between text-xs text-ink/55">
+            <span>
+              {done} of {total} tasks done
+            </span>
+            <span className="font-mono">active {(activeMs / 1000).toFixed(0)}s</span>
+          </div>
+          <Progress value={done} max={total} />
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+        <div className="min-w-0 space-y-4">
+          {current && open ? (
+            <div className="overflow-hidden rounded-2xl border border-ink/10 bg-paper">
+              <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3 text-xs text-ink/55">
+                <span>
+                  Task {total - todo.length + 1} of {total}
+                </span>
+                <span>Which response is better?</span>
+              </div>
+              <div className="space-y-5 p-5">
+                <div className="rounded-xl bg-canvas p-4">
+                  <div className="eyebrow mb-2">Prompt</div>
+                  <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{current.prompt}</p>
+                </div>
+                <div className="grid gap-3 md:grid-cols-2">
+                  {(["A", "B"] as const).map((c, i) => (
+                    <button
+                      key={c}
+                      onClick={() => pick(c)}
+                      className="group flex flex-col rounded-xl border-2 border-ink/10 bg-white p-4 text-left transition hover:border-flame"
+                    >
+                      <div className="mb-2 flex items-center justify-between">
+                        <span className="text-sm font-semibold">Response {c}</span>
+                        <kbd className="rounded border border-ink/15 px-1.5 font-mono text-[11px] text-ink/50">{i + 1}</kbd>
+                      </div>
+                      <p className="flex-1 whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{c === "A" ? current.a : current.b}</p>
+                      <span className="mt-4 rounded-full bg-ink/5 py-2 text-center text-sm font-medium transition group-hover:bg-flame group-hover:text-white">
+                        {c} is better
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-ink/45">Shortcuts: 1 or A, 2 or B. Take your time: answers under 3 active seconds are not paid.</p>
+              </div>
+            </div>
+          ) : (
+            <Empty title={open ? "All tasks done" : "This project is no longer accepting answers"}>
+              {draftCount > 0
+                ? "Submit your answers to have them counted in the next payout."
+                : open
+                  ? "Your answers are in. Earnings show up here once the company settles an epoch."
+                  : "Earnings from settled epochs stay claimable below."}
+            </Empty>
+          )}
+
+          {answeredCount > 0 && (
+            <div className="rounded-2xl border border-ink/10 bg-paper">
+              <div className="border-b border-ink/10 px-5 py-3 text-sm font-semibold">Submitted answers</div>
+              <table className="w-full text-sm">
+                <thead className="text-left text-xs text-ink/50">
+                  <tr>
+                    <th className="px-5 py-2 font-normal">Task</th>
+                    <th className="font-normal">Choice</th>
+                    <th className="font-normal">Active</th>
+                    <th className="pr-5 font-normal">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(data.answers).map(([taskId, a]) => (
+                    <tr key={taskId} className="border-t border-ink/5">
+                      <td className="max-w-[16rem] truncate px-5 py-2 text-ink/75">{taskById[taskId]?.prompt ?? taskId}</td>
+                      <td>{a.choice}</td>
+                      <td className="font-mono text-xs">{(a.activeMs / 1000).toFixed(1)}s</td>
+                      <td className="pr-5">
+                        {a.epoch === undefined ? (
+                          <Badge>Awaiting settlement</Badge>
+                        ) : a.paid ? (
+                          <Badge tone="open">Paid · epoch {a.epoch}</Badge>
+                        ) : (
+                          <Badge tone="flame">Not paid: {a.reason}</Badge>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <aside className="space-y-4">
+          <div className="space-y-3 rounded-2xl border border-ink/10 bg-paper p-5">
+            <div className="text-sm font-semibold">This session</div>
+            {draftCount === 0 ? (
+              <p className="text-sm text-ink/55">Pick a response to start. Answers are collected here and signed together.</p>
+            ) : (
+              <ul className="max-h-48 space-y-1.5 overflow-y-auto text-sm">
+                {Object.entries(draft).map(([taskId, d]) => (
+                  <li key={taskId} className="flex items-center gap-2">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-flame text-xs font-semibold text-white">{d.choice}</span>
+                    <span className="min-w-0 flex-1 truncate text-ink/70">{taskById[taskId]?.prompt}</span>
+                    <button
+                      className="text-xs text-ink/40 hover:text-ink"
+                      aria-label="Undo answer"
+                      onClick={() =>
+                        setDraft((x) => {
+                          const { [taskId]: _removed, ...rest } = x;
+                          void _removed;
+                          return rest;
+                        })
+                      }
+                    >
+                      <Icon name="close" className="h-3.5 w-3.5" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <button className="btn w-full" disabled={draftCount === 0 || submitting || !open} onClick={submit}>
+              {submitting ? "Submitting…" : `Sign and submit ${draftCount || ""} answer${draftCount === 1 ? "" : "s"}`}
+            </button>
+            {msg && <p className="text-xs text-ink/60">{msg}</p>}
+          </div>
+
+          <div className="space-y-3">
+            <StatCard label="Claimable now" value={`${usd(claimable)} USDC`} accent={claimable > 0n} />
+            <div className="grid grid-cols-2 gap-3">
+              <StatCard label="In review" value={usd(inReview)} />
+              <StatCard label="Claimed" value={usd(claimedAmt)} />
+            </div>
+            {pending && inReview > 0n && (
+              <p className="text-xs text-ink/55">
+                The company can veto the latest payout until {new Date(pending.finalizesAt * 1000).toLocaleTimeString()}. After that you
+                can claim it.
+              </p>
+            )}
+            {claimable > 0n && payoutQ.data?.mine && (
+              <TxButton
+                full
+                label={`Claim ${usd(claimable)} USDC`}
+                request={() => ({
+                  address: POOL_ADDRESS as `0x${string}`,
+                  abi: kalibraPoolAbi,
+                  functionName: "claim",
+                  args: [poolId, cumulative, payoutQ.data!.mine!.proof],
+                })}
+                onConfirmed={refresh}
+              />
+            )}
+          </div>
+
+          <div className="space-y-2 rounded-2xl bg-ink p-5 text-sm text-paper/80">
+            <div className="font-semibold text-paper">Guidelines</div>
+            <p>Judge accuracy first, then clarity. Some tasks have a known answer and check your attention.</p>
+            <p>
+              A wrong answer on a check task slashes your stake. Data you see was redacted in the company&apos;s browser before upload.
+            </p>
+            <a className="flex items-center gap-1 text-xs text-paper/60 underline" href={`${EXPLORER}/address/${POOL_ADDRESS}`} target="_blank" rel="noreferrer">
+              Escrow contract <Icon name="external" className="h-3 w-3" />
+            </a>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

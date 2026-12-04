@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "kalibra",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    // Self-reference binding required by OpenNext; must match "name".
+    { "binding": "WORKER_SELF_REFERENCE", "service": "kalibra" }
+  ],
+  // App data (tasks, answers, epochs). The table is created on first use.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "kalibra-db", "database_id": "80ded1e6-6e6e-4fbc-ad5a-7de1fac72251" }
+  ],
+  // Public values. Secrets (OPERATOR_PRIVATE_KEY, OPERATOR_API_SECRET) are set with `wrangler secret put`.
+  "vars": {
+    "NEXT_PUBLIC_FUJI_RPC_URL": "https://api.avax-test.network/ext/bc/C/rpc",
+    "NEXT_PUBLIC_POOL_ADDRESS": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
+    "NEXT_PUBLIC_USDC_ADDRESS": "0x5425890298aed601595a70AB815c96711a31Bc65"
+  },
+  "observability": { "enabled": true }
+}
