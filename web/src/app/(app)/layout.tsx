@@ -33,7 +33,8 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             </Link>
             <ConnectButton />
           </div>
-          <nav className="flex gap-1 overflow-x-auto px-3 pb-2">
+          {/* Three by two on phones so every link is visible without sideways scrolling. */}
+          <nav className="grid grid-cols-3 gap-1 px-3 pb-2 sm:flex sm:overflow-x-auto">
             <Suspense>
               <SidebarLinks mobile />
             </Suspense>

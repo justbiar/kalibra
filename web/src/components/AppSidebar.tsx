@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 
+/** Shorter labels for the phone header, where six links share one screen width. */
+const SHORT: Record<string, string> = { "/work": "Work", "/company/new": "Post", "/company": "Projects" };
+
 const SECTIONS: { title: string; links: [string, string, IconName][] }[] = [
   {
     title: "Experts",
@@ -36,10 +39,11 @@ export function SidebarLinks({ mobile = false }: { mobile?: boolean }) {
       <Link
         key={href}
         href={href}
-        className={`flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${isActive(path, href) ? "bg-ink text-paper" : "text-ink/70"}`}
+        className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${isActive(path, href) ? "bg-ink text-paper" : "text-ink/70"}`}
       >
         <Icon name={icon} className="h-3.5 w-3.5" />
-        {label}
+        <span className="sm:hidden">{SHORT[href] ?? label}</span>
+        <span className="hidden sm:inline">{label}</span>
       </Link>
     ));
   }

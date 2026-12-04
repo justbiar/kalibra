@@ -171,6 +171,27 @@ Kalibra replaces both trusts with a contract on Avalanche.
 
 **Business model:** a platform fee of 2.5% of each project budget, taken at deposit (capped at 10% in the contract). Companies pay it; experts keep 100% of their earnings. Roadmap revenue: selling finished data sets to AI agents per request, with royalties back to contributors.
 
+### 6.1 Go to market and unit economics
+
+**Who comes first: experts, then labs.** A labeling market is worth little without trusted experts, and that side is where the founder already works.
+
+1. **Experts.** Communities of people who already work on Outlier, Mercor and similar platforms (Discord servers, Reddit, Turkish expert groups). The message answers their two complaints: payment sits in a contract before work starts, and nobody loses an account without a reason (a cheater loses a stake, with the proof onchain).
+2. **Small AI teams.** Startups, open-source model teams and university labs that are below the minimum budgets of managed vendors. The message: no minimum, a 2.5% fee, and payouts anyone can check. The ORCID filter exists for research labs.
+3. **Pilot.** One lab, 20 experts, four weeks. Measured: time from answer to payout, check-task pass rate, share of experts who come back for a second project.
+4. **Channel.** The Avalanche ecosystem (Team1 Türkiye, teams building AI agents on Avalanche who need evaluation data).
+
+**Unit economics of one project** (assumptions, not measured):
+
+| Line | $20K project | Basis |
+|---|---|---|
+| Platform revenue | $500 | 2.5% fee taken at deposit |
+| Onchain cost | under $5 | one `postRoot` per epoch plus a `slash` per caught cheater; C-Chain gas is cents per transaction, and on Kalibra L1 the platform's own KALI pays it |
+| Infrastructure | about $5 a month in total | Cloudflare Workers and D1, shared by every project |
+| Gross margin | about 99% | revenue minus onchain cost |
+| Paid to experts | 100% of the budget | the fee is taken from the company's deposit, not from earnings |
+
+The fee is set low on purpose: incumbents keep an undisclosed or estimated 30–40% margin (section 5.1), and a low take rate is the reason a lab tries a new vendor. At the 12-month target (section 5.1, SOM) the revenue is about $30K: it covers infrastructure, not a team, so the plan depends on more labs per month, not a higher fee.
+
 ## 7. Demo
 
 Live: https://kalibra.selfbiar.workers.dev. Key screens: the landing page with live pool stats read from the contract; Explore (open projects); the apply drawer (connect, profile, stake); the task workspace (A/B choice with keyboard shortcuts, answer history, claim); Earnings; and Post a project (with Kalibra AI or manually, browser redaction, review and fund).
@@ -252,7 +273,13 @@ All contract tests are in `contracts/test/KalibraPool.t.sol`: 35 Foundry tests, 
 | GitHub account takeover or open redirect in OAuth | Yes | The OAuth state is random, one-time, expires in 10 minutes and must come back to the browser that started it (cookie); the verified account is attached only by a wallet-signed profile save from that browser, through a one-time ticket; the return path must be a same-site path; no GitHub token is stored | `web/scripts/github-link.ts` (16 checks: state cookie, reused state, cancel, open redirect, one-time ticket, one GitHub account per wallet, unlink) and `web/scripts/orcid-link.ts` (15 checks, same cases for ORCID) |
 | Secrets in task data | Yes | Redaction runs in the company's browser before upload; check answers are never returned by the API | e2e: "tasks API hides honeypots" |
 
-**Static analysis:** Not run (Slither is not installed in this environment).
+**Static analysis:** Slither 0.11.6 on 5 Dec 2026 (`slither . --filter-paths "lib/|test/|script/"`, 102 detectors): 11 results, none high or medium, no source change needed.
+
+| Detector | Results | Assessment |
+|---|---|---|
+| `timestamp` | 9 functions | Intended: pool end, challenge windows and `closesAt` are time-based. Windows are at least 60 seconds, and block timestamps on Avalanche can drift only a few seconds, so this cannot move a deadline in a way that matters |
+| `uninitialized-local` | `_dec`: `len` | False positive: `len` is meant to start at 0 (Solidity's default) and counts the digits |
+| `unindexed-event-address` | `FeeUpdated` | Informational: an admin event that is rare and needs no filtering by address |
 
 ## 9. Tech stack
 

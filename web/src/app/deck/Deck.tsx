@@ -312,7 +312,7 @@ const SLIDES: ReactNode[] = [
   </Frame>,
 
   // 08 Business model
-  <Frame key="biz" n="08 · İş modeli" meta="Business Plan · README §3.3, §13">
+  <Frame key="biz" n="08 · İş modeli" meta="Business Plan · README §6, §6.1">
     <H1 className="!text-[84px]">Kim öder, ne için, ne kadar</H1>
     <div className="mt-auto grid grid-cols-3 gap-4">
       {[
@@ -333,8 +333,37 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 09 Team
-  <Frame key="team" n="09 · Ekip" meta="Pitching & Presentation · README §14">
+  // 09 Go to market and unit economics
+  <Frame key="gtm" n="09 · Pazara giriş" meta="Business Plan · README §6.1">
+    <H1 className="!text-[84px]">
+      Önce uzman, sonra <span className="text-flame">lab</span>
+    </H1>
+    <div className="mt-auto grid grid-cols-[1.2fr_1fr] gap-8">
+      <div className="space-y-4 text-[20px] leading-snug">
+        {[
+          ["1 · Uzmanlar", "Outlier ve Mercor’da çalışan uzman toplulukları (Discord, Reddit, Türk uzman grupları). Kurucu bu toplulukların içinde. Mesaj: geç ödeme yok, hesap kapatma yok, ödeme kontratta."],
+          ["2 · Küçük AI ekipleri", "Scale’in asgari bütçesine yetmeyen startup’lar, açık kaynak model ekipleri ve üniversite labları (ORCID filtresi bunun için). Mesaj: asgari tutar yok, %2,5."],
+          ["3 · Pilot", "Bir lab, 20 uzman, 4 hafta. Ölçülen: ödeme süresi, kontrol görevi başarısı, tekrar gelen uzman oranı."],
+        ].map(([k, v]) => (
+          <div key={k}>
+            <div className="eyebrow mb-1">{k}</div>
+            {v}
+          </div>
+        ))}
+      </div>
+      <div className="rounded-[1.5rem] bg-paper p-7">
+        <div className="eyebrow mb-2">Birim ekonomisi · $20K’lık proje</div>
+        <Row k="Platform geliri" v="$500 (%2,5)" />
+        <Row k="Zincir maliyeti" v="< $5 (root, slash, gas)" />
+        <Row k="Altyapı" v="Cloudflare Workers + D1" />
+        <Row k="Brüt marj" v="~%99 (varsayım)" />
+        <Row k="Uzmana giden" v="Bütçenin %100’ü" />
+      </div>
+    </div>
+  </Frame>,
+
+  // 10 Team
+  <Frame key="team" n="10 · Ekip" meta="Pitching & Presentation · README §14">
     <H1 className="!text-[84px]">Neden bu ekip?</H1>
     <div className="mt-auto grid grid-cols-[1fr_1.4fr] gap-6">
       <div className="flex items-center gap-6 rounded-[1.5rem] bg-paper p-7">
@@ -366,7 +395,7 @@ const SLIDES: ReactNode[] = [
   </Frame>,
 
   // 10 Live demo
-  <Frame key="demo" n="10 · Canlı demo" meta="Canlı demo · Fuji">
+  <Frame key="demo" n="11 · Canlı demo" meta="Canlı demo · Fuji">
     <H1 className="!text-[120px]">
       Şimdi <span className="text-flame">canlı demo</span>
     </H1>

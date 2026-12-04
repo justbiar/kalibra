@@ -20,6 +20,13 @@ import { useUsdc } from "@/lib/hooks";
 export function DemoBar() {
   const { address, isConnected } = useConnection();
   const [status, setStatus] = useState("");
+  // Folded to a small pill on request (remembered), so the bar never hides the page on a phone.
+  // Read on the client only; the bar renders nothing before hydration, so the server value never shows.
+  const [folded, setFolded] = useState(() => typeof window !== "undefined" && localStorage.getItem("kalibra-demo-bar") === "folded");
+  const fold = (v: boolean) => {
+    setFolded(v);
+    localStorage.setItem("kalibra-demo-bar", v ? "folded" : "open");
+  };
   const usdc = useUsdc();
   const avax = useBalance({ address, query: { enabled: Boolean(address) } });
   const qc = useQueryClient();
@@ -51,6 +58,23 @@ export function DemoBar() {
     qc.invalidateQueries();
   };
 
+  if (folded) {
+    return (
+      <>
+        <div aria-hidden className="h-14 shrink-0" />
+        <button
+          onClick={() => fold(false)}
+          className="fixed bottom-3 right-3 z-50 flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-xs text-white shadow-lg"
+          aria-label="Show the demo bar"
+        >
+          <span className="rounded-full bg-flame px-2 py-0.5 font-semibold">Demo</span>
+          <span className="capitalize text-white/80">{role}</span>
+          <span aria-hidden>▴</span>
+        </button>
+      </>
+    );
+  }
+
   return (
     <>
       {/* Room at the end of every page so the fixed bar never covers the last buttons. */}
@@ -60,7 +84,7 @@ export function DemoBar() {
           <span className="rounded-full bg-flame px-2 py-0.5 font-semibold">
             Demo
           </span>
-          <span className="text-white/70">
+          <span className="hidden text-white/70 sm:inline">
             Throwaway wallets in this browser · Demo USDC is an open test token
             · real {ON_L1 ? CHAIN_NAME : "Fuji"} transactions
           </span>
@@ -120,6 +144,9 @@ export function DemoBar() {
             </>
           )}
           {status && <span className="text-white/80">{status}</span>}
+          <button onClick={() => fold(true)} className="ml-auto text-white/60 hover:text-white" aria-label="Fold the demo bar">
+            ▾
+          </button>
         </div>
       </div>
     </>
