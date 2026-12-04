@@ -52,10 +52,10 @@ const SLIDES: ReactNode[] = [
   // Cover
   <div key="cover" className="relative grid h-full w-full grid-cols-[1.25fr_1fr] bg-canvas">
     <div className="flex flex-col justify-between px-[88px] pb-[64px] pt-[72px]">
-      <div className="font-mono text-[15px] uppercase tracking-[0.2em] text-ink/50">Avalanche DeFi Hackathon · Payments &amp; Stablecoins</div>
+      <div className="font-mono text-[15px] uppercase tracking-[0.2em] text-ink/50">AVALANCHE DEFI HACKATHON · PAYMENTS &amp; STABLECOINS</div>
       <div className="space-y-7">
         <h1 className="display text-[190px] uppercase">
-          Kali<span className="text-flame">bra</span>
+          KALI<span className="text-flame">BRA</span>
         </h1>
         <p className="max-w-[640px] text-[30px] leading-snug text-ink/80">
           Yapay zekâyı eğiten uzmanlar için USDC ile ödenen, merkeziyetsiz bir RLHF (insan geri bildirimiyle model eğitimi: uzmanlar AI cevaplarını puanlar) ve veri etiketleme pazarı.
@@ -69,7 +69,7 @@ const SLIDES: ReactNode[] = [
     </div>
     <div className="halftone relative m-6 ml-0 overflow-hidden rounded-[2rem]">
       <div className="absolute bottom-6 left-6 right-6 rounded-2xl bg-paper/95 p-5 font-mono text-[15px] leading-relaxed shadow-lg">
-        <div className="mb-1 inline-block rounded-full bg-lemon px-2 py-0.5 text-[11px] uppercase tracking-wider">Fuji’de gerçek tx</div>
+        <div className="mb-1 inline-block rounded-full bg-lemon px-2 py-0.5 text-[11px] uppercase tracking-wider">FUJI’DE GERÇEK TX</div>
         <div className="text-ink/50">claim(poolId, cumulative, proof)</div>
         <div>
           <span className="text-mint">✓</span> 5.00 USDC → uzman cüzdanı
@@ -105,7 +105,7 @@ const SLIDES: ReactNode[] = [
     <div className="grid h-full grid-cols-[1.05fr_1fr] gap-12">
       <div className="space-y-9">
         <H1 className="!text-[84px]">
-          Kalibra: ödeme <span className="text-flame">kontratta</span>, kalite <span className="text-flame">stake’te</span>.
+          KALIBRA: ödeme <span className="text-flame">kontratta</span>, kalite <span className="text-flame">stake’te</span>.
         </H1>
         <ul className="space-y-5 text-[23px]">
           {[
@@ -153,7 +153,7 @@ const SLIDES: ReactNode[] = [
   // 03 Before / after
   <Frame key="before" n="03 · Öncesi / Sonrası" meta="Market Need & Problem · README §5–6">
     <H1 className="!text-[80px]">
-      <span className="text-flame">Kalibra</span> ile ne değişiyor
+      <span className="text-flame">KALIBRA</span> ile ne değişiyor
     </H1>
     <div className="mt-auto grid grid-cols-[1fr_auto_1fr] items-center gap-6">
       <div className="rounded-[1.5rem] bg-paper p-7">
@@ -166,7 +166,7 @@ const SLIDES: ReactNode[] = [
       </div>
       <div className="text-[40px] text-ink/40">→</div>
       <div className="rounded-[1.5rem] bg-ink p-7 text-paper">
-        <div className="mb-1 text-xs font-medium uppercase tracking-[0.18em] text-paper/50">Kalibra ile</div>
+        <div className="mb-1 text-xs font-medium uppercase tracking-[0.18em] text-paper/50">KALIBRA ile</div>
         <div className="mb-3 text-[30px] font-semibold text-flame">Escrow + stake + Merkle claim</div>
         <Row dark k="Ödeme" v="Bütçe önceden kilitli; itiraz süresinden sonra claim" />
         <Row dark k="Hesap" v="Cüzdan senin; kimse kazancı donduramaz" />
@@ -195,7 +195,7 @@ const SLIDES: ReactNode[] = [
         </div>
       </div>
       <div className="rounded-[1.5rem] bg-paper p-7">
-        <div className="eyebrow mb-2">Onchain kanıt</div>
+        <div className="eyebrow mb-2">ONCHAIN kanıt</div>
         <Row k="Ağ" v="Avalanche Fuji · 43113" />
         <Row k="Contract" v={<span className="font-mono text-[17px]">KalibraPool · 0x2603…c4e1</span>} />
         <Row k="Doğrulama" v="Snowtrace’te verified" />
@@ -317,17 +317,17 @@ const SLIDES: ReactNode[] = [
   <Frame key="thanks" dark>
     <div className="font-mono text-[15px] uppercase tracking-[0.2em] text-paper/50">Teşekkürler</div>
     <h1 className="display mt-4 text-[170px] uppercase">
-      Kali<span className="text-flame">bra</span>
+      KALI<span className="text-flame">BRA</span>
     </h1>
     <p className="mt-2 max-w-[900px] text-[32px] leading-snug text-paper/85">
       AI’ı eğitenler, emeğinin karşılığını kontrattan alsın.
     </p>
     <div className="mt-auto grid grid-cols-4 gap-3">
       {[
-        ["GitHub", "github.com/justbiar/kalibra"],
+        ["GITHUB", "github.com/justbiar/kalibra"],
         ["Canlı site", "kalibra.selfbiar.workers.dev"],
         ["Demo (cüzdansız)", "kalibra-demo.selfbiar.workers.dev"],
-        ["Contract · Fuji", "0x2603…c4e1"],
+        ["CONTRACT · FUJI", "0x2603…c4e1"],
       ].map(([k, v]) => (
         <div key={k} className="rounded-[1.25rem] bg-paper/10 p-5">
           <div className="mb-1 font-mono text-[12px] uppercase tracking-[0.15em] text-paper/50">{k}</div>
