@@ -1,15 +1,15 @@
 import "server-only";
 import { BaseError, ContractFunctionRevertedError, createPublicClient, createWalletClient, defineChain, http, verifyMessage, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
-import { avalancheFuji } from "viem/chains";
+import { CHAIN, RPC_URL } from "@/lib/chain";
 import { kalibraPoolAbi } from "@/lib/abi";
 import { actionMessage, SIGNATURE_TTL_MS, type SignedAction } from "@/lib/signing";
 
-const rpc = process.env.RPC_URL || process.env.NEXT_PUBLIC_FUJI_RPC_URL || avalancheFuji.rpcUrls.default.http[0];
-const chainId = Number(process.env.CHAIN_ID || avalancheFuji.id);
+const rpc = process.env.RPC_URL || RPC_URL;
+const chainId = Number(process.env.CHAIN_ID || CHAIN.id);
 const chain =
-  chainId === avalancheFuji.id
-    ? avalancheFuji
+  chainId === CHAIN.id
+    ? CHAIN
     : defineChain({
         id: chainId,
         name: "local",

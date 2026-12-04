@@ -12,7 +12,8 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "NEXT_PUBLIC_DEMO_URL=https://kalibra-demo.selfbiar.workers.dev opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
-    "deploy:demo": "NEXT_PUBLIC_DEMO_MODE=1 NEXT_PUBLIC_POOL_ADDRESS=0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340 NEXT_PUBLIC_USDC_ADDRESS=0x9e1eB567330949E8AA709309fbCc67e5e405560A NEXT_PUBLIC_DEMO_URL= opennextjs-cloudflare build && opennextjs-cloudflare deploy --env demo"
+    "deploy:demo": "NEXT_PUBLIC_DEMO_MODE=1 NEXT_PUBLIC_POOL_ADDRESS=0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340 NEXT_PUBLIC_USDC_ADDRESS=0x9e1eB567330949E8AA709309fbCc67e5e405560A NEXT_PUBLIC_DEMO_URL= opennextjs-cloudflare build && opennextjs-cloudflare deploy --env demo",
+    "deploy:l1": "NEXT_PUBLIC_DEMO_MODE=1 NEXT_PUBLIC_CHAIN_ID=288960 NEXT_PUBLIC_CHAIN_NAME='Kalibra L1' NEXT_PUBLIC_GAS_SYMBOL=KALI NEXT_PUBLIC_FUJI_RPC_URL=https://managed-nodes.avax.network/ext/bc/2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W/rpc NEXT_PUBLIC_BROWSER_RPC_URL=https://kalibra-l1.selfbiar.workers.dev/api/rpc NEXT_PUBLIC_EXPLORER_URL=${L1_EXPLORER_URL:-https://kalibra-l1.selfbiar.workers.dev/l1} NEXT_PUBLIC_POOL_ADDRESS=0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095 NEXT_PUBLIC_USDC_ADDRESS=0x03e9a86Fe3e3AC1A127AADca7F442Fcb4917661E NEXT_PUBLIC_DEMO_URL= opennextjs-cloudflare build && opennextjs-cloudflare deploy --env l1"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

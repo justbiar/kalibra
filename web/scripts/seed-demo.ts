@@ -7,21 +7,28 @@ import { readFileSync } from "node:fs";
 import { createPublicClient, createWalletClient, http, parseEventLogs, parseUnits, toHex, type Address, type Hex } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { avalancheFuji } from "viem/chains";
+import { defineChain } from "viem";
 import { erc20Abi, kalibraPoolAbi } from "../src/lib/abi.ts";
 import { actionMessage, honeypotCommitment, type Choice } from "../src/lib/signing.ts";
 import type { Access } from "../src/lib/access.ts";
 
 const app = process.argv[2] ?? "https://kalibra-demo.selfbiar.workers.dev";
-const POOL: Address = "0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340";
-const USDC: Address = "0x9e1eB567330949E8AA709309fbCc67e5e405560A";
-const RPC = "https://api.avax-test.network/ext/bc/C/rpc";
+// Defaults: the kalibra-demo deployment on Fuji. For Kalibra L1 set SEED_POOL, SEED_USDC, SEED_RPC and SEED_CHAIN_ID.
+const POOL = (process.env.SEED_POOL || "0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340") as Address;
+const USDC = (process.env.SEED_USDC || "0x9e1eB567330949E8AA709309fbCc67e5e405560A") as Address;
+const RPC = process.env.SEED_RPC || "https://api.avax-test.network/ext/bc/C/rpc";
+const chainId = Number(process.env.SEED_CHAIN_ID || avalancheFuji.id);
+const chain =
+  chainId === avalancheFuji.id
+    ? avalancheFuji
+    : defineChain({ id: chainId, name: "Kalibra L1", nativeCurrency: { name: "KALI", symbol: "KALI", decimals: 18 }, rpcUrls: { default: { http: [RPC] } } });
 
 const env = readFileSync(new URL("../../.env", import.meta.url), "utf8");
 const pk = env.match(/^PRIVATE_KEY=(0x[0-9a-fA-F]{64})\s*$/m)?.[1] as Hex | undefined;
 if (!pk) throw new Error("PRIVATE_KEY missing in ../.env");
 const account = privateKeyToAccount(pk);
-const pub = createPublicClient({ chain: avalancheFuji, transport: http(RPC) });
-const wallet = createWalletClient({ account, chain: avalancheFuji, transport: http(RPC) });
+const pub = createPublicClient({ chain, transport: http(RPC) });
+const wallet = createWalletClient({ account, chain, transport: http(RPC) });
 const mintAbi = [
   { type: "function", name: "mint", stateMutability: "nonpayable", inputs: [{ type: "address" }, { type: "uint256" }], outputs: [] },
 ] as const;

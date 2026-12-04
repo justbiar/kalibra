@@ -4,6 +4,7 @@ import { getAddress, stringToHex, type Address } from "viem";
 import { kalibraPoolAbi } from "@/lib/abi";
 import { HttpError, operatorClient, POOL, publicClient, readPool, readStake } from "./chain";
 import { db, type Epoch } from "./store";
+import { ON_L1 } from "@/lib/chain";
 
 export const LEAF_TYPES = ["uint256", "address", "uint256"] as const;
 
@@ -137,7 +138,7 @@ export async function settleEpoch(poolIdStr: string) {
 
 /** Proof for `account` against the root that is final on chain (what claim() checks). */
 export async function payoutFor(poolIdStr: string, account?: Address) {
-  const pool = await readPool(BigInt(poolIdStr));
+  const pool = await freshPool(BigInt(poolIdStr));
   const epochs = await db.getEpochs(poolIdStr);
   const finalEpoch = [...epochs].reverse().find((e) => e.root === pool.root && e.postTx !== "0x");
   const pendingEpoch = pool.pendingPostedAt > 0n ? epochs.find((e) => e.root === pool.pendingRoot) : undefined;
@@ -164,4 +165,23 @@ export async function payoutFor(poolIdStr: string, account?: Address) {
     epochs: epochs.map((e) => ({ n: e.n, root: e.root, total: e.total, values: e.values, postTx: e.postTx, slashes: e.slashes, vetoed: !!e.vetoed })),
     mine,
   };
+}
+
+/**
+ * An L1 makes blocks only when there are transactions, so on a quiet Kalibra L1 the latest block can be minutes old
+ * and a read of the pool still sees a root as pending after its challenge window ended in real time.
+ * When that happens the operator sends one empty transaction (gas is the platform's own KALI) so the chain's clock
+ * catches up, then the pool is read again. On C-Chain blocks keep coming and this never fires.
+ */
+async function freshPool(poolId: bigint) {
+  const pool = await readPool(poolId);
+  if (!ON_L1 || pool.pendingPostedAt === 0n) return pool;
+  const finalizesAt = pool.pendingPostedAt + BigInt(pool.challengeWindow);
+  if (BigInt(Math.floor(Date.now() / 1000)) < finalizesAt) return pool;
+  const latest = await publicClient.getBlock();
+  if (latest.timestamp >= finalizesAt) return pool;
+  const op = operatorClient();
+  const hash = await op.sendTransaction({ to: op.account.address, value: 0n });
+  await publicClient.waitForTransactionReceipt({ hash });
+  return readPool(poolId);
 }

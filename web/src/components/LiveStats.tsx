@@ -1,5 +1,6 @@
 "use client";
 
+import { CHAIN_NAME } from "@/lib/chain";
 import { formatUnits } from "viem";
 import { usePools } from "@/lib/hooks";
 import { USDC_DECIMALS } from "@/lib/wagmi";
@@ -30,7 +31,7 @@ export function LiveStats() {
           <span className="display text-6xl sm:text-7xl">{value}</span>
         </div>
       ))}
-      <p className="col-span-full text-right text-xs text-ink/45">Live from the KalibraPool contract on Avalanche Fuji</p>
+      <p className="col-span-full text-right text-xs text-ink/45">Live from the KalibraPool contract on {CHAIN_NAME}</p>
     </div>
   );
 }

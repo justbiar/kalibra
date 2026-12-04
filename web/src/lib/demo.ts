@@ -2,7 +2,7 @@
 
 import { createPublicClient, createWalletClient, http, numberToHex, type Address, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
-import { avalancheFuji } from "viem/chains";
+import { BROWSER_RPC_URL, CHAIN } from "./chain";
 import { actionMessage } from "./signing";
 
 /**
@@ -19,7 +19,7 @@ export const DEMO = process.env.NEXT_PUBLIC_DEMO_MODE === "1";
 export type DemoRole = "company" | "expert";
 
 const STORE = "kalibra-demo-wallets";
-const RPC = process.env.NEXT_PUBLIC_FUJI_RPC_URL || avalancheFuji.rpcUrls.default.http[0];
+const RPC = BROWSER_RPC_URL;
 
 type Stored = { company: Hex; expert: Hex; role: DemoRole };
 
@@ -64,7 +64,7 @@ export function resetDemoWallets() {
   emit("accountsChanged", [activeAccount().address]);
 }
 
-const publicClient = createPublicClient({ chain: avalancheFuji, transport: http(RPC) });
+const publicClient = createPublicClient({ chain: CHAIN, transport: http(RPC) });
 
 type TxParams = { to?: Address; data?: Hex; value?: Hex; gas?: Hex };
 
@@ -77,7 +77,7 @@ export const demoProvider = {
       case "eth_accounts":
         return [account.address];
       case "eth_chainId":
-        return numberToHex(avalancheFuji.id);
+        return numberToHex(CHAIN.id);
       case "wallet_switchEthereumChain":
       case "wallet_addEthereumChain":
         return null;
@@ -96,7 +96,7 @@ export const demoProvider = {
       }
       case "eth_sendTransaction": {
         const [tx] = params as [TxParams];
-        const wallet = createWalletClient({ account, chain: avalancheFuji, transport: http(RPC) });
+        const wallet = createWalletClient({ account, chain: CHAIN, transport: http(RPC) });
         return wallet.sendTransaction({
           to: tx.to,
           data: tx.data,

@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { useConnect, useConnection, useConnectors } from "wagmi";
-import { avalancheFuji } from "viem/chains";
+import { CHAIN } from "@/lib/chain";
 import { erc20Abi, kalibraPoolAbi } from "@/lib/abi";
 import { EXPLORER, POOL_ADDRESS, USDC_ADDRESS } from "@/lib/wagmi";
 import { useUsdc } from "@/lib/hooks";
@@ -84,7 +84,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
       <button
         className="btn w-full py-3"
         disabled={connecting || !connectors[0]}
-        onClick={() => connect({ connector: connectors[0], chainId: avalancheFuji.id })}
+        onClick={() => connect({ connector: connectors[0], chainId: CHAIN.id })}
       >
         {connecting ? "Connecting…" : "Connect wallet to apply"}
       </button>

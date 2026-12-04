@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { formatUnits } from "viem";
 import { useBalance, useConnect, useConnection, useConnectors } from "wagmi";
-import { avalancheFuji } from "viem/chains";
+import { CHAIN, CHAIN_NAME, GAS_SYMBOL, ON_L1 } from "@/lib/chain";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   DEMO,
@@ -62,7 +62,7 @@ export function DemoBar() {
           </span>
           <span className="text-white/70">
             Throwaway wallets in this browser · Demo USDC is an open test token
-            · real Fuji transactions
+            · real {ON_L1 ? CHAIN_NAME : "Fuji"} transactions
           </span>
           {isConnected && (
             <>
@@ -85,7 +85,7 @@ export function DemoBar() {
                 {avax.data
                   ? Number(formatUnits(avax.data.value, 18)).toFixed(3)
                   : "…"}{" "}
-                AVAX
+                {GAS_SYMBOL}
               </span>
               <button
                 className="underline"
@@ -147,9 +147,9 @@ export function EnterDemoButton({
         try {
           await connectAsync({
             connector: connectors[0],
-            chainId: avalancheFuji.id,
+            chainId: CHAIN.id,
           });
-          setBusy("Funding with test AVAX and Demo USDC…");
+          setBusy(`Funding with test ${GAS_SYMBOL} and Demo USDC…`);
           await Promise.all([
             fundDemoWallets().catch(() => null), // the bar's Top up retries
             ensureDemoProfile().catch(() => null),

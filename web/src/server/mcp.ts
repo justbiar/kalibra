@@ -12,7 +12,7 @@ import { payoutFor } from "./settle";
 import { MAX_CHECKS, MAX_TASKS, toDraft } from "./assistant";
 import { saveDraft } from "./drafts";
 
-const EXPLORER = "https://testnet.snowtrace.io";
+import { EXPLORER, NETWORK_LABEL } from "@/lib/chain";
 const usd = (v: string | bigint) => Number(formatUnits(BigInt(v), 6));
 
 const INSTRUCTIONS = `Kalibra is a marketplace for expert AI feedback (RLHF preference data) on Avalanche Fuji testnet, paid in Circle test USDC.
@@ -52,7 +52,7 @@ export function buildMcpServer(origin: string) {
     },
     async () =>
       text({
-        network: "Avalanche Fuji testnet (chain id 43113). Test funds only.",
+        network: `${NETWORK_LABEL}. Test funds only.`,
         escrow_contract: `${EXPLORER}/address/${POOL}`,
         usdc: "Circle test USDC on Fuji, 6 decimals. Faucet: https://faucet.circle.com",
         platform_fee: "2.5% of each project deposit",

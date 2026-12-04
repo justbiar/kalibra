@@ -19,11 +19,21 @@
     "repository": "https://github.com/justbiar/kalibra",
     "demoVideo": "",
     "liveDemo": "https://kalibra.selfbiar.workers.dev",
-    "pitchDeck": "https://kalibra.selfbiar.workers.dev/deck"
+    "pitchDeck": "https://kalibra.selfbiar.workers.dev/deck",
+    "l1Site": "https://kalibra-l1.selfbiar.workers.dev"
   },
   "network": "fuji",
-  "l1Bonus": false,
-  "l1": null,
+  "l1Bonus": true,
+  "l1": {
+    "name": "Kalibra L1",
+    "chainId": 288960,
+    "rpcUrl": "https://managed-nodes.avax.network/ext/bc/2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W/rpc",
+    "explorer": "https://kalibra-l1.selfbiar.workers.dev/l1",
+    "gasToken": "KALI",
+    "blockchainId": "2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W",
+    "subnetId": "2h2f7C9dhiKnvhqBfpM7GSBQG2cDRZcfC2fVw3ng25D2cCfTkY",
+    "whyNotCChain": "Experts are paid in small amounts for each answer, and on the C-Chain every stake and claim needs AVAX that new experts do not have. On Kalibra L1 the platform owns the gas token (KALI, minted with the Native Minter precompile) and hands it out, so an expert signs up and claims without buying anything. The Fee Manager precompile lets us keep fees flat when the market grows, and ICM/ICTT is the path to carry Circle USDC in from the C-Chain."
+  },
   "deployments": [
     {
       "name": "KalibraPool",
@@ -48,6 +58,46 @@
       "address": "0x9e1eB567330949E8AA709309fbCc67e5e405560A",
       "deployTx": "0x05cd73d30d37aa291f57b96666e606e3e3135b929c1fca03371aea89ddbe376c",
       "verified": true
+    },
+    {
+      "name": "KalibraPool (Kalibra L1)",
+      "role": "Same escrow, stake and Merkle payout contract, running on Kalibra L1 and paid in Demo USDC",
+      "chainId": 288960,
+      "address": "0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095",
+      "deployTx": "0xec86e55ac2f8320dc464c1cf4d8e809fc97f07dbb28b1e986c0606843e6d32ce",
+      "verified": false
+    },
+    {
+      "name": "MockUSDC (Kalibra L1)",
+      "role": "Open-mint 6-decimal test USDC used on the L1 site while the ICTT bridge is not relayed",
+      "chainId": 288960,
+      "address": "0x03e9a86Fe3e3AC1A127AADca7F442Fcb4917661E",
+      "deployTx": "0x0d138936a9cf37be05ef944bb55d5fa80656e3cf4e853a8def0d906a81fd1e88",
+      "verified": false
+    },
+    {
+      "name": "ERC20TokenRemote (Kalibra L1)",
+      "role": "ICTT remote for Circle USDC on the L1 (deployed, registration message not yet relayed)",
+      "chainId": 288960,
+      "address": "0x9e1eB567330949E8AA709309fbCc67e5e405560A",
+      "deployTx": "0x10f38b7cb1e2188f53bc7a3d528805b00ef4f6301b8b4f5b14c3537c593b5cc5",
+      "verified": false
+    },
+    {
+      "name": "TeleporterRegistry (Kalibra L1)",
+      "role": "ICM registry pointing at the TeleporterMessenger on the L1",
+      "chainId": 288960,
+      "address": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
+      "deployTx": "0x9e925b8c1e244c3078ba5cf637e3c22987aa91d26856016b838a33e0d6d913ca",
+      "verified": false
+    },
+    {
+      "name": "ERC20TokenHome (Fuji)",
+      "role": "ICTT home that locks Circle USDC on Fuji C-Chain for the Kalibra L1 remote",
+      "chainId": 43113,
+      "address": "0xfD5d105DcB06C64f76423C925D456a98De7987a1",
+      "deployTx": "0xd128e2ecd40836283971cf048d9940d009d8c988373b4313528c592b8205cde2",
+      "verified": false
     }
   ],
   "demoTransactions": [
@@ -95,11 +145,32 @@
       "what": "Demo site: the visitor claims 5 Demo USDC after the challenge window (claim)",
       "chainId": 43113,
       "txHash": "0x5d3e9d7ae4d43330c4b04319bcb94b7f12b464f1c8b7611c62c34ffbc346863a"
+    },
+    {
+      "what": "On Kalibra L1, a company opens a labeling project and locks Demo USDC in escrow (createPool)",
+      "chainId": 288960,
+      "txHash": "0x037d1c6c9ac546df6e6febf6dcf047e2e6d7419c5a4e73928482bc5ef928246f"
+    },
+    {
+      "what": "On Kalibra L1, an expert stakes to join the project (stake), paying gas in KALI from the faucet",
+      "chainId": 288960,
+      "txHash": "0x556fd5070bb4513812a15e29de0a3c0ac164390525645bf827b33868fa8aeea6"
+    },
+    {
+      "what": "On Kalibra L1, the operator posts the payout Merkle root after review (postRoot)",
+      "chainId": 288960,
+      "txHash": "0xdfed985ae04ae23d42a4c44dfd2bf707be6d2efd69d27aba293915cf776e26d1"
+    },
+    {
+      "what": "On Kalibra L1, the expert claims 5 USDC after the veto window (claim)",
+      "chainId": 288960,
+      "txHash": "0xd471e2f7054da83ffcb93393c6e07f562e4c3428cad879e0f376c978a3173e0e"
     }
   ],
   "mocked": [
     "Demo USDC on the demo site (https://kalibra-demo.selfbiar.workers.dev): an open-mint MockUSDC stands in for Circle USDC so visitors can try the flow without test USDC. The main site uses Circle USDC.",
-    "GitHub and ORCID verification on the demo site only: a one-click button links a simulated account, labeled \"Simulated (demo)\", so visitors can try projects that require one. The main site uses real OAuth."
+    "GitHub and ORCID verification on the demo site only: a one-click button links a simulated account, labeled \"Simulated (demo)\", so visitors can try projects that require one. The main site uses real OAuth.",
+    "Demo USDC on Kalibra L1 (https://kalibra-l1.selfbiar.workers.dev): an open-mint MockUSDC pays experts on the L1. Circle USDC is meant to arrive over ICTT, but the managed relayer could not be created during the hackathon, so the bridge is deployed and not yet relayed."
   ],
   "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Anthropic Claude (claude-opus-5-5) drafts task sets; both only draft, a human reviews and funds."
 }

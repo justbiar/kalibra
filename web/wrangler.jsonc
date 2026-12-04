@@ -41,6 +41,25 @@
         "NEXT_PUBLIC_DEMO_URL": ""
       },
       "observability": { "enabled": true }
+    },
+    // Kalibra L1 deployment (kalibra-l1): the same app on Kalibra L1, an Avalanche L1 on Fuji (chain 288960)
+    // with KALI as gas. Demo wallets and Demo USDC as on kalibra-demo; its own pool and database.
+    // Build and deploy with `pnpm run deploy:l1`.
+    "l1": {
+      "name": "kalibra-l1",
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "kalibra-l1" }],
+      "d1_databases": [
+        { "binding": "DB", "database_name": "kalibra-l1-db", "database_id": "7c7948b2-4cd4-42ad-94b0-eb982b39df49" }
+      ],
+      "vars": {
+        "NEXT_PUBLIC_FUJI_RPC_URL": "https://managed-nodes.avax.network/ext/bc/2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W/rpc",
+        "NEXT_PUBLIC_CHAIN_ID": "288960",
+        "NEXT_PUBLIC_POOL_ADDRESS": "0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095",
+        "NEXT_PUBLIC_USDC_ADDRESS": "0x03e9a86Fe3e3AC1A127AADca7F442Fcb4917661E",
+        "NEXT_PUBLIC_DEMO_MODE": "1",
+        "NEXT_PUBLIC_DEMO_URL": ""
+      },
+      "observability": { "enabled": true }
     }
   }
 }

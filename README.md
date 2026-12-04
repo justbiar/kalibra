@@ -16,8 +16,9 @@
 | **Demo site** | https://kalibra-demo.selfbiar.workers.dev (no wallet needed: two throwaway browser wallets, gas and Demo USDC from a faucet, real Fuji transactions) |
 | **Demo video** | Not recorded yet; the link is added here before submission |
 | **Pitch deck** | https://kalibra.selfbiar.workers.dev/deck (web slides in Turkish; arrow keys to move, `?all=1` for every slide on one page) |
-| **Network** | Avalanche Fuji (43113) |
-| **L1 bonus claimed** | No |
+| **L1 site** | https://kalibra-l1.selfbiar.workers.dev (the same app on Kalibra L1, our own Avalanche L1: gas is the platform's KALI token, no wallet needed) |
+| **Network** | Avalanche Fuji (43113) and Kalibra L1 (288960), an Avalanche L1 on Fuji |
+| **L1 bonus claimed** | Yes: Kalibra L1, see [section 3.3](#33-own-avalanche-l1) |
 | **Tech stack** | Solidity, Foundry, OpenZeppelin, Next.js 16, wagmi, viem, Cloudflare Workers + D1, OpenZeppelin merkle-tree, MCP |
 | **Team** | Biar (solo), see [Team](#14-team) |
 | **Status** | Partially working: contract live and verified on Fuji, live frontend and API; the full flow (fund, stake, answer, settle, claim) is recorded on Fuji through the demo deployment, which uses Demo USDC |
@@ -30,12 +31,14 @@
 
 **What Avalanche does in this product:** every value transfer runs on Avalanche C-Chain. The company's project budget sits in the KalibraPool escrow in USDC, experts stake USDC to join, slashed stake flows back into the budget, and experts claim their earnings with Merkle proofs. Fast finality matters for the UX: an expert stakes and starts working in the same minute, and a claim lands in the wallet within seconds once the challenge window closes. Low fees make per-task micro-payouts viable, and a cumulative root lets an expert claim many small earnings in one transaction.
 
-**What you would lose on another EVM chain:** nothing specific in the contract itself; it is plain Solidity. We chose Avalanche because native Circle USDC on C-Chain, sub-second finality and low fees fit a payment rail for a global workforce paid in stablecoins, and because the roadmap items (eERC for private earnings, an own L1 for the market) are Avalanche features.
+**What you would lose on another EVM chain:** the contract is plain Solidity, but the product is not only the contract. Kalibra runs on its own Avalanche L1 (section 3.3) whose gas token the platform issues through the Native Minter precompile, so experts are paid in USDC without ever buying a gas token; the Fee Manager keeps fees fixed and tiny for 1 USDC task payouts; and ICM with ICTT is how Circle USDC on C-Chain is meant to reach that L1. A launch-your-own-chain-with-its-own-gas-token setup that still shares USDC and messaging with C-Chain is what Avalanche L1s give us. On C-Chain itself we use native Circle USDC, sub-second finality and low fees.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
 | Avalanche | C-Chain (Fuji testnet) | Hosts KalibraPool: escrow, stakes, slashing, Merkle claims, veto window | Core (the project does not work without it) |
 | Avalanche | Native USDC on C-Chain (Circle) | The unit of every payment, stake, fee and payout | Core |
+| Avalanche | Own L1 (Builder Console, Native Minter, Fee Manager, Proof of Authority) | Kalibra L1 runs KalibraPool with KALI as gas handed out by the platform | Core for the L1 deployment |
+| Avalanche | ICM (Teleporter) and ICTT | `ERC20TokenHome` on C-Chain and `ERC20TokenRemote` on the L1 to bring Circle USDC to Kalibra L1; deployed, registration message sent, not yet delivered (section 3.3) | Partial |
 | Avalanche | Avalanche MCP server | Docs and contract lookups while building (through Claude Code) | Minor (build tooling) |
 
 **Bonus tasks attempted:** None.
@@ -64,18 +67,34 @@
 | Demo site: a visitor's demo expert with a simulated ORCID iD stakes in the ORCID-only project | Avalanche Fuji (43113) | [stake](https://testnet.snowtrace.io/tx/0x7da934e2240d2c101b083ce8178c101b5994cde250e5d141c0fc2ea7d472b334) |
 | Demo site: the visitor settles the sample project; the operator posts the payout root (5 answers paid) | Avalanche Fuji (43113) | [postRoot](https://testnet.snowtrace.io/tx/0xe205ecad403ac6100a793ea5d3ae8af8359c5aeb640928110d89726c9ec29ed9) |
 | Demo site: the visitor claims 5 Demo USDC after the challenge window | Avalanche Fuji (43113) | [claim](https://testnet.snowtrace.io/tx/0x5d3e9d7ae4d43330c4b04319bcb94b7f12b464f1c8b7611c62c34ffbc346863a) |
+| Kalibra L1: the operator posts three sample projects, open to everyone (#1), GitHub only (#2), ORCID only (#3) | Kalibra L1 (288960) | [createPool #1](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0x037d1c6c9ac546df6e6febf6dcf047e2e6d7419c5a4e73928482bc5ef928246f) |
+| Kalibra L1: a visitor's demo expert, funded with KALI gas by the platform, stakes 2 Demo USDC in project #1 | Kalibra L1 (288960) | [stake](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0x556fd5070bb4513812a15e29de0a3c0ac164390525645bf827b33868fa8aeea6) |
+| Kalibra L1: the visitor settles; the operator posts the payout root (5 answers paid, 5 Demo USDC) | Kalibra L1 (288960) | [postRoot](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0xdfed985ae04ae23d42a4c44dfd2bf707be6d2efd69d27aba293915cf776e26d1) |
+| Kalibra L1: after the 120 s challenge window the expert claims 5 Demo USDC with a Merkle proof | Kalibra L1 (288960) | [claim](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0xd471e2f7054da83ffcb93393c6e07f562e4c3428cad879e0f376c978a3173e0e) |
 
 ### 3.3 Own Avalanche L1
 
-N/A: we run on C-Chain. An own L1 is on the roadmap (section 13), not in this build.
+Kalibra L1 runs the same KalibraPool on its own Avalanche L1 on Fuji, created during the event with the Avalanche Builder Console. The live app for it is https://kalibra-l1.selfbiar.workers.dev (same code as the demo site: no wallet needed, built for trying the product).
 
 | | |
 |---|---|
-| **Name / chain ID** | N/A |
-| **RPC URL** | N/A |
-| **Explorer** | N/A |
-| **Gas token, validators, allowlists** | N/A |
-| **Why not C-Chain** | N/A: we use C-Chain |
+| **Name / chain ID** | Kalibra L1 · `288960` · blockchain ID `2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W` · subnet ID `2h2f7C9dhiKnvhqBfpM7GSBQG2cDRZcfC2fVw3ng25D2cCfTkY` |
+| **RPC URL** | `https://managed-nodes.avax.network/ext/bc/2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W/rpc` (an Ava Labs managed testnet node) |
+| **Explorer** | https://kalibra-l1.selfbiar.workers.dev/l1 : a small explorer built into the app that reads transactions, addresses and blocks straight from the RPC. The Avalanche Explorer does not index this L1 yet, so every link in this section goes there; anyone can check the same data with `cast` against the RPC |
+| **Gas token, validators, allowlists** | Gas token `KALI`, issued by the platform: Native Minter precompile on (admin: the owner wallet). Proof of Authority with one validator (the managed node). Fee Manager on. No transaction or deployer allowlist. Interoperability on: Warp and the Teleporter (ICM) messenger are in genesis |
+| **Why not C-Chain** | Experts are paid in USDC and should never have to buy AVAX to get paid. On Kalibra L1 the platform issues the gas token and hands it to every expert wallet for free (the demo faucet does exactly this), and the Fee Manager lets it keep fees fixed and tiny, so a 1 USDC task payout is never eaten by gas. The labs that fund projects can run the validators. Company money is meant to stay as Circle USDC on C-Chain and reach the L1 through ICTT (below) |
+
+**ICTT bridge for Circle USDC (deployed, not yet connected).** `ERC20TokenHome` on Fuji C-Chain wraps Circle's USDC and `ERC20TokenRemote` on Kalibra L1 mints it 1:1. The remote sent its registration message over ICM ([tx](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0x3713f4ac9cddbbc175fe25bebb9679628290245658bf0612c04c29b2e9d42fd6)), but it has not been delivered to C-Chain: the Builder Console's managed ICM relayer failed to start for this L1, the public signature aggregator returned errors, and the managed node does not serve Warp signatures. Until a relayer delivers it, KalibraPool on the L1 uses Demo USDC (an open test token, declared in section 13).
+
+| Network | Contract / purpose | Address | Explorer link |
+|---|---|---|---|
+| Kalibra L1 (288960) | KalibraPool (same source as the verified Fuji contract), paid in Demo USDC | `0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095` | [address](https://kalibra-l1.selfbiar.workers.dev/l1/address/0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095) · [deploy tx](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0xec86e55ac2f8320dc464c1cf4d8e809fc97f07dbb28b1e986c0606843e6d32ce) |
+| Kalibra L1 (288960) | Demo USDC (`MockUSDC`, open mint); mocked | `0x03e9a86Fe3e3AC1A127AADca7F442Fcb4917661E` | [address](https://kalibra-l1.selfbiar.workers.dev/l1/address/0x03e9a86Fe3e3AC1A127AADca7F442Fcb4917661E) · [deploy tx](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0x0d138936a9cf37be05ef944bb55d5fa80656e3cf4e853a8def0d906a81fd1e88) |
+| Kalibra L1 (288960) | ICTT `ERC20TokenRemote` (USDC on the L1, 6 decimals) | `0x9e1eB567330949E8AA709309fbCc67e5e405560A` | [deploy tx](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0x10f38b7cb1e2188f53bc7a3d528805b00ef4f6301b8b4f5b14c3537c593b5cc5) |
+| Kalibra L1 (288960) | `TeleporterRegistry` for the L1's ICM messenger | `0x260366133dE7c49e5f93d234a76615Daa0ecc4e1` | [deploy tx](https://kalibra-l1.selfbiar.workers.dev/l1/tx/0x9e925b8c1e244c3078ba5cf637e3c22987aa91d26856016b838a33e0d6d913ca) |
+| Avalanche Fuji (43113) | ICTT `ERC20TokenHome` for Circle USDC | `0xfD5d105DcB06C64f76423C925D456a98De7987a1` | [Snowtrace](https://testnet.snowtrace.io/address/0xfD5d105DcB06C64f76423C925D456a98De7987a1) · [deploy tx](https://testnet.snowtrace.io/tx/0xd128e2ecd40836283971cf048d9940d009d8c988373b4313528c592b8205cde2) |
+
+The `ERC20TokenRemote` on the L1 and the Demo USDC on Fuji share the address `0x9e1e…560A` by coincidence: the same deployer at the same nonce on two different chains.
 
 ## 4. Built at the event
 
@@ -320,9 +339,11 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | ORCID verification on expert profiles | ✅ Working | Live; tested with a real ORCID sign-in on the live site and a scripted run of the failure paths. It uses ORCID's Public API, which is licensed for non-commercial use; a commercial launch needs ORCID's Member API |
 | Further expert identity (zkTLS for degrees and employers, work email) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
-| Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |
+| Kalibra L1 (own Avalanche L1) | ✅ Working | Chain 288960 on Fuji, KALI gas, KalibraPool deployed; the full flow (createPool, stake, answers, settle, claim) recorded on it through https://kalibra-l1.selfbiar.workers.dev (section 3.2). Runs on one Ava Labs managed testnet node. Its explorer is the RPC-backed page built into the app, because the Avalanche Explorer does not index it yet |
+| ICTT bridge for Circle USDC (C-Chain to Kalibra L1) | 🟡 Partial | Both sides deployed and the registration message sent over ICM; no relayer has delivered it yet (the managed relayer failed to start), so the L1 pool uses Demo USDC |
+| Private earnings with eERC | ❌ Not started | Roadmap. It also has to fit the promise that payouts are publicly checkable, so it is an option for experts, not the default |
 
-The main site mocks nothing: it uses Circle's USDC. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser. On the demo site the GitHub and ORCID checks are also mocked: **Verify (demo)** links a simulated account without any sign-in, and the profile marks it "Simulated (demo)". The main site only accepts real GitHub and ORCID OAuth.
+The main site mocks nothing: it uses Circle's USDC. The L1 site (https://kalibra-l1.selfbiar.workers.dev) uses the same demo setup on Kalibra L1: burner wallets and Demo USDC (`MockUSDC` at `0x03e9…661E` on the L1), because the ICTT bridge for Circle USDC is not connected yet; the KALI gas it hands out is the L1's real native token. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser. On the demo site the GitHub and ORCID checks are also mocked: **Verify (demo)** links a simulated account without any sign-in, and the profile marks it "Simulated (demo)". The main site only accepts real GitHub and ORCID OAuth.
 
 **Known limitations:** grading runs off-chain, so the operator is trusted within the limits in section 8.1; apart from an optional GitHub account and ORCID iD, expert skills are self-declared; check tasks and active time are the only quality signals; one operator wallet settles every pool.
 

@@ -255,22 +255,22 @@ const SLIDES: ReactNode[] = [
       <div className="space-y-6 text-[21px] leading-snug">
         <div>
           <div className="eyebrow mb-2">Avalanche bu üründe ne yapıyor</div>
-          Escrow, stake, kesinti ve claim: her değer transferi C-Chain’de, Circle USDC ile. Hızlı kesinlik sayesinde uzman aynı dakikada stake
-          edip işe başlar; düşük ücret görev başı mikro ödemeyi mümkün kılar.
+          Escrow, stake, kesinti ve claim: her değer transferi zincirde. C-Chain’de Circle USDC ile, kendi L1’imizde aynı kontratla. Hızlı
+          kesinlik sayesinde uzman aynı dakikada stake edip işe başlar.
         </div>
         <div>
-          <div className="eyebrow mb-2">Başka bir EVM zincirinde ne kaybederdik</div>
-          Kontrat düz Solidity. Avalanche’ı native Circle USDC, saniyenin altında kesinlik ve yol haritasındaki eERC (gizli kazanç) ile kendi
-          L1’imiz için seçtik.
+          <div className="eyebrow mb-2">Neden kendi L1’imiz</div>
+          C-Chain’de yeni uzman ilk iş AVAX almak zorunda. Kalibra L1’de gas token KALI bizim: Native Minter ile basıp faucet’ten dağıtıyoruz,
+          uzman hiçbir şey satın almadan kazanır. Circle USDC ICTT ile C-Chain’den gelecek.
         </div>
       </div>
       <div className="rounded-[1.5rem] bg-paper p-7">
         <div className="eyebrow mb-2">ONCHAIN kanıt</div>
-        <Row k="Ağ" v="Avalanche Fuji · 43113" />
+        <Row k="C-Chain" v="Fuji · 43113 · Circle USDC" />
         <Row k="Contract" v={<span className="font-mono text-[17px]">KalibraPool · 0x2603…c4e1</span>} />
-        <Row k="Doğrulama" v="Snowtrace’te verified" />
-        <Row k="Entegrasyon" v="Circle USDC (C-Chain)" />
-        <Row k="Kendi L1" v="Yok; yol haritasında" />
+        <Row k="Kendi L1" v="Kalibra L1 · 288960 · gas KALI" />
+        <Row k="L1’de akış" v="stake → postRoot → claim canlı" />
+        <Row k="ICM / ICTT" v="Home + Remote kurulu; relayer bekliyor" />
       </div>
     </div>
   </Frame>,
@@ -296,12 +296,13 @@ const SLIDES: ReactNode[] = [
       <div className="text-[28px] text-ink/40">⇄</div>
       <div className="space-y-2.5 rounded-[1.5rem] bg-ink p-5 text-paper">
         <div className="mb-1 text-[22px] font-semibold">
-          Avalanche <span className="text-flame">Fuji · 43113</span>
+          Avalanche <span className="text-flame">Fuji + Kalibra L1</span>
         </div>
         <div className="font-mono text-[12px] uppercase tracking-[0.15em] text-paper/50">Bizim contract</div>
         <Chip tone="flame">KalibraPool.sol</Chip>
         <div className="pt-1 font-mono text-[12px] uppercase tracking-[0.15em] text-paper/50">Entegrasyon</div>
         <Chip tone="violet">Circle USDC</Chip>
+        <Chip tone="violet">ICM · ICTT</Chip>
       </div>
     </div>
     <div className="mt-6 rounded-full bg-paper px-6 py-3.5 text-[18px]">

@@ -54,7 +54,7 @@ export function POST(req: NextRequest) {
 
     const op = operatorClient();
     const opBalance = await publicClient.getBalance({ address: op.account.address });
-    if (opBalance < OPERATOR_RESERVE + GAS_GIFT * BigInt(fresh)) throw new HttpError(503, "The demo faucet is out of test AVAX. Try again later.");
+    if (opBalance < OPERATOR_RESERVE + GAS_GIFT * BigInt(fresh)) throw new HttpError(503, "The demo faucet is out of test gas. Try again later.");
     await Promise.all([kv.set(ipKey, (byIp ?? 0) + fresh), kv.set(allKey, (all ?? 0) + fresh)]);
 
     // One nonce sequence, sent back to back, then wait for all of them.

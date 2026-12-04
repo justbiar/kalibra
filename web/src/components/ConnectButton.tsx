@@ -1,7 +1,7 @@
 "use client";
 
 import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
-import { avalancheFuji } from "viem/chains";
+import { CHAIN, CHAIN_NAME } from "@/lib/chain";
 import { DEMO } from "@/lib/demo";
 import { EnterDemoButton } from "./DemoBar";
 
@@ -18,20 +18,20 @@ export function ConnectButton() {
       <button
         className="btn"
         disabled={isPending || !connectors[0]}
-        onClick={() => connect({ connector: connectors[0], chainId: avalancheFuji.id })}
+        onClick={() => connect({ connector: connectors[0], chainId: CHAIN.id })}
       >
         {isPending ? "Connecting…" : "Connect wallet"}
       </button>
     );
   }
 
-  if ((chainId as number | undefined) !== avalancheFuji.id) {
+  if ((chainId as number | undefined) !== CHAIN.id) {
     return (
       <button
         className="btn-dark"
-        onClick={() => switchChain({ chainId: avalancheFuji.id })}
+        onClick={() => switchChain({ chainId: CHAIN.id })}
       >
-        Switch to Fuji
+        Switch to {CHAIN_NAME}
       </button>
     );
   }
