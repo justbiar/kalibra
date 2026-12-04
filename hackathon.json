@@ -19,7 +19,7 @@
     "repository": "https://github.com/justbiar/kalibra",
     "demoVideo": "",
     "liveDemo": "https://kalibra.selfbiar.workers.dev",
-    "pitchDeck": ""
+    "pitchDeck": "https://kalibra.selfbiar.workers.dev/deck"
   },
   "network": "fuji",
   "l1Bonus": false,

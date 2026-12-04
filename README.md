@@ -15,7 +15,7 @@
 | **Live demo** | https://kalibra.selfbiar.workers.dev (Next.js on Cloudflare Workers, talks to KalibraPool on Fuji) |
 | **Demo site** | https://kalibra-demo.selfbiar.workers.dev (no wallet needed: two throwaway browser wallets, gas and Demo USDC from a faucet, real Fuji transactions) |
 | **Demo video** | Not recorded yet; the link is added here before submission |
-| **Pitch deck** | N/A: the demo video and this README carry the pitch |
+| **Pitch deck** | https://kalibra.selfbiar.workers.dev/deck (web slides in Turkish; arrow keys to move, `?all=1` for every slide on one page) |
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity, Foundry, OpenZeppelin, Next.js 16, wagmi, viem, Cloudflare Workers + D1, OpenZeppelin merkle-tree, MCP |
