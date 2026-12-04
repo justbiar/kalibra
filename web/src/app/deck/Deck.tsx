@@ -100,8 +100,45 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 02 Solution
-  <Frame key="solution" n="02 · Çözüm" meta="Innovation & Originality · README §6">
+  // 02 Market
+  <Frame key="market" n="02 · Pazar" meta="Market Need & Problem · README §5.1">
+    <H1 className="!text-[64px]">
+      Uzman verisi: <span className="text-flame">milyar dolarlık</span> pazar
+    </H1>
+    <div className="mt-auto grid grid-cols-[1fr_1.35fr] gap-5">
+      <div className="flex flex-col gap-3">
+        {[
+          ["TAM", "~$5 milyar+ / yıl", "AI lab’larının uzman insan verisine harcaması (4 büyük platformun brüt geliri)"],
+          ["SAM", "~$3 milyar+ / yıl", "Bunun uzmanlara ödenen kısmı (brüt gelirin ~%60–70’i)"],
+          ["SOM · 12 ay", "$1,2M bütçe → $30K", "5 lab × ayda $20K × 12 ay, %2,5 ücret"],
+        ].map(([k, big, sub], i) => (
+          <div key={k} className={`rounded-[1.5rem] px-5 py-4 ${i === 2 ? "bg-flame text-white" : "bg-paper"}`}>
+            <div className={`font-mono text-[13px] uppercase tracking-[0.15em] ${i === 2 ? "text-white/75" : "text-ink/45"}`}>{k}</div>
+            <div className="text-[26px] font-semibold leading-tight">{big}</div>
+            <div className={`text-[16px] leading-snug ${i === 2 ? "text-white/90" : "text-ink/60"}`}>{sub}</div>
+          </div>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        {[
+          ["Scale AI · Outlier", "~$29 milyar", "Meta %49 hisse için ~$14,3B ödedi (Haziran 2025). Outlier uzmanlara $500M+ ödedi."],
+          ["Mercor", "$20 milyar", "Series D, Kasım 2026. Yıllık brüt gelir ~$2B (Haziran 2026)."],
+          ["Surge AI", "~$1,2 milyar gelir", "2024 geliri, dış yatırım almadan. ~$25B değerleme görüşmesi (kapanmadı)."],
+          ["Diğerleri", "micro1 · Turing · Handshake", "micro1 ~$4B, Turing $2,2B değerleme; Handshake ~$1,1B yıllık brüt gelir."],
+        ].map(([k, big, sub]) => (
+          <div key={k} className="rounded-[1.5rem] bg-paper px-5 py-4">
+            <div className="eyebrow mb-1">{k}</div>
+            <div className="text-[26px] font-semibold leading-tight">{big}</div>
+            <div className="mt-1 text-[15px] leading-snug text-ink/60">{sub}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div className="mt-2 text-[13px] text-ink/45">Özel şirket rakamları basın tahminidir; kaynaklar README §5.1’de.</div>
+  </Frame>,
+
+  // 03 Solution
+  <Frame key="solution" n="03 · Çözüm" meta="Innovation & Originality · README §6">
     <div className="grid h-full grid-cols-[1.05fr_1fr] gap-12">
       <div className="space-y-9">
         <H1 className="!text-[84px]">
@@ -150,8 +187,8 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 03 Before / after
-  <Frame key="before" n="03 · Öncesi / Sonrası" meta="Market Need & Problem · README §5–6">
+  // 04 Before / after
+  <Frame key="before" n="04 · Öncesi / Sonrası" meta="Market Need & Problem · README §5–6">
     <H1 className="!text-[80px]">
       <span className="text-flame">KALIBRA</span> ile ne değişiyor
     </H1>
@@ -176,8 +213,41 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 04 Why Avalanche
-  <Frame key="avax" n="04 · Neden Avalanche" meta="Avalanche Integration · README §2–3">
+  // 05 Competitors
+  <Frame key="rivals" n="05 · Rakipler" meta="Market Need & Problem · README §5.1">
+    <H1 className="!text-[72px]">
+      Pazar büyük, <span className="text-violet">güven katmanı merkezi</span>
+    </H1>
+    <div className="mt-auto overflow-hidden rounded-[1.5rem] bg-paper text-[18px]">
+      <div className="grid grid-cols-[200px_1fr_1fr_1fr_1.15fr] bg-ink font-mono text-[13px] uppercase tracking-[0.12em] text-paper/70">
+        {["", "OUTLIER (SCALE)", "MERCOR", "SURGE AI", "KALIBRA"].map((h, i) => (
+          <div key={i} className={`px-4 py-3 ${i === 4 ? "bg-flame text-white" : ""}`}>{h}</div>
+        ))}
+      </div>
+      {[
+        ["Ödeme garantisi", "Platform taahhüdü", "Platform taahhüdü", "Platform taahhüdü", "Bütçe escrow kontratında"],
+        ["Aracı payı", "Açıklanmıyor", "~%30–40 (tahmin)", "Açıklanmıyor", "%2,5"],
+        ["Hileye karşı", "Hesap kapatma", "Hesap kapatma", "Hesap kapatma", "Stake kesintisi"],
+        ["Kazanç kaydı", "Kapalı, iç hesap", "Kapalı, iç hesap", "Kapalı, iç hesap", "Onchain Merkle root"],
+        ["Ödeme rayı", "Geleneksel aracılar", "Geleneksel aracılar", "Geleneksel aracılar", "USDC, saniyeler içinde"],
+      ].map((r) => (
+        <div key={r[0]} className="grid grid-cols-[200px_1fr_1fr_1fr_1.15fr] border-t border-ink/10">
+          {r.map((c, i) => (
+            <div
+              key={i}
+              className={`px-4 py-3 ${i === 0 ? "font-mono text-[13px] uppercase tracking-[0.12em] text-ink/45" : i === 4 ? "bg-flame/10 font-semibold" : "text-ink/70"}`}
+            >
+              {c}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+    <div className="mt-3 text-[14px] text-ink/45">Mercor payı: yükleniciler brüt gelirin ~%60–70’ini alır (basın tahmini). Kalibra bu şirketlerin müşterisi olan lab’lara aynı işi açık bir rayla sunar.</div>
+  </Frame>,
+
+  // 06 Why Avalanche
+  <Frame key="avax" n="06 · Neden Avalanche" meta="Avalanche Integration · README §2–3">
     <H1 className="!text-[84px]">
       Avalanche ürünün <span className="text-flame">kalbinde</span>
     </H1>
@@ -205,8 +275,8 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 05 Architecture
-  <Frame key="arch" n="05 · Teknik mimari" meta="Technical Execution & Security · README §8">
+  // 07 Architecture
+  <Frame key="arch" n="07 · Teknik mimari" meta="Technical Execution & Security · README §8">
     <H1 className="!text-[84px]">Teknik mimari</H1>
     <div className="mt-auto grid grid-cols-[1fr_auto_1.2fr_auto_1.25fr] items-center gap-4">
       <div className="space-y-2.5 rounded-[1.5rem] bg-paper p-5">
@@ -240,8 +310,8 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 06 Business model
-  <Frame key="biz" n="06 · İş modeli" meta="Business Plan · README §3.3, §13">
+  // 08 Business model
+  <Frame key="biz" n="08 · İş modeli" meta="Business Plan · README §3.3, §13">
     <H1 className="!text-[84px]">Kim öder, ne için, ne kadar</H1>
     <div className="mt-auto grid grid-cols-3 gap-4">
       {[
@@ -257,13 +327,13 @@ const SLIDES: ReactNode[] = [
       ))}
     </div>
     <div className="mt-6 text-[20px]">
-      <b>Sonra:</b> biten veri setlerini AI ajanlarına istek başına satmak, katkı veren uzmanlara pay. <b>Sonraki adım:</b> bir AI lab ve 20 uzmanla
+      <b>İlk 12 ay hedefi:</b> 5 lab × ayda $20K bütçe × 12 ay = $1,2M → %2,5 ile ~$30K gelir. <b>Sonra:</b> biten veri setlerini AI ajanlarına istek başına satmak, katkı veren uzmanlara pay. <b>Sonraki adım:</b> bir AI lab ve 20 uzmanla
       pilot.
     </div>
   </Frame>,
 
-  // 07 Team
-  <Frame key="team" n="07 · Ekip" meta="Pitching & Presentation · README §14">
+  // 09 Team
+  <Frame key="team" n="09 · Ekip" meta="Pitching & Presentation · README §14">
     <H1 className="!text-[84px]">Neden bu ekip?</H1>
     <div className="mt-auto grid grid-cols-[1fr_1.4fr] gap-6">
       <div className="flex items-center gap-6 rounded-[1.5rem] bg-paper p-7">
@@ -294,8 +364,8 @@ const SLIDES: ReactNode[] = [
     </div>
   </Frame>,
 
-  // 08 Live demo
-  <Frame key="demo" n="08 · Canlı demo" meta="Canlı demo · Fuji">
+  // 10 Live demo
+  <Frame key="demo" n="10 · Canlı demo" meta="Canlı demo · Fuji">
     <H1 className="!text-[120px]">
       Şimdi <span className="text-flame">canlı demo</span>
     </H1>

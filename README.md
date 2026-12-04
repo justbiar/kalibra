@@ -95,6 +95,37 @@ AI labs buy expert feedback (RLHF, preference data, evaluations) through platfor
 
 Concrete scenario: a lab hires 50 Solidity experts to rank model answers for a week. Today the experts trust that the platform will pay, and the lab trusts that the platform filtered the bots. Both trusts fail regularly.
 
+### 5.1 Market and competitors
+
+AI labs already spend billions a year on expert human data. The figures below are for private companies, so they are press reports and analyst estimates, not filings.
+
+| Company | Latest figure | Source |
+|---|---|---|
+| Scale AI (runs Outlier) | ~$29B valuation: Meta paid ~$14.3B for a 49% non-voting stake (June 2025). Outlier says it has paid out more than $500M to experts | [Wikipedia](https://en.wikipedia.org/wiki/Scale_AI), [Sacra](https://sacra.com/c/scale-ai/) |
+| Mercor | $20B valuation, $750M Series D (November 2026). About $2B annualized gross revenue (June 2026, The Information) | [AI Magazine](https://aimagazine.com/news/mercor-how-the-ai-training-firm-hit-a-us-20bn-valuation), [Sacra](https://sacra.com/c/mercor/) |
+| Surge AI | ~$1.2B revenue in 2024 without outside funding; valuation talks reported near $25B, no round closed | [Dealroom](https://dealroom.co/charts/surge-ai-deep-dive) |
+| micro1, Turing, Handshake | micro1 ~$4B (reported, unconfirmed); Turing $2.2B (March 2025); Handshake ~$1.1B annualized gross revenue (April 2026, Sacra estimate) | [AI Training Jobs](https://aitraining.jobs/research/ai-training-industry-funding/2026-11), [AI Work Expert](https://www.aiworkexpert.com/blog/human-data-industry-2026) |
+
+**Market size (bottom-up, our estimate):**
+
+| | Size | How we got it |
+|---|---|---|
+| TAM | ~$5B+ a year | Sum of the gross revenue of the four largest expert-data platforms (Mercor ~$2B, Surge ~$1.2B, Scale ~$1B, Handshake ~$1.1B). Analyst reports put "AI data labeling" anywhere from $1.6B to $20B for 2025 depending on scope ([Mordor Intelligence](https://www.mordorintelligence.com/industry-reports/ai-data-labeling-market), [The Business Research Company](https://www.thebusinessresearchcompany.com/report/data-labeling-solution-and-services-global-market-report)), so we use the platforms' own numbers instead |
+| SAM | ~$3B+ a year | The share of that money paid to experts: contractors keep about 60–70% of gross billings (estimate reported for Mercor). This is the flow Kalibra moves into escrow and USDC claims |
+| SOM (first 12 months) | $1.2M in budgets, ~$30K revenue | Assumption: 5 labs × $20K budget a month × 12 months, at the 2.5% fee |
+
+**Competitors compared:**
+
+| | Outlier (Scale) | Mercor | Surge AI | Kalibra |
+|---|---|---|---|---|
+| Payment guarantee | Platform promise | Platform promise | Platform promise | Budget locked in an escrow contract |
+| Intermediary share | Not disclosed | ~30–40% (estimate) | Not disclosed | 2.5% |
+| Response to cheating | Account ban | Account ban | Account ban | Slashed stake |
+| Earnings record | Closed, internal | Closed, internal | Closed, internal | Merkle root onchain, leaf list public |
+| Payment rail | Traditional processors | Traditional processors | Traditional processors | USDC on Avalanche |
+
+The incumbents are strong at sourcing experts and selling to labs; Kalibra does not compete on that first. It replaces the trust layer between them: who holds the money, what cheating costs, and who can check the books.
+
 ## 6. Solution
 
 Kalibra replaces both trusts with a contract on Avalanche.
