@@ -281,7 +281,7 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | Demo transactions on Fuji | 🟡 Partial | Full flow recorded on the demo deployment with Demo USDC; on the main site only `createPool` with Circle USDC so far |
 | Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, tested end to end |
 | GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |
-| ORCID verification on expert profiles | 🟡 Partial | Code done and passes a scripted run against a local server (ORCID itself answers the token call); not yet tested with a real ORCID sign-in on the live site. It uses ORCID's Public API, which is licensed for non-commercial use; a commercial launch needs ORCID's Member API |
+| ORCID verification on expert profiles | ✅ Working | Live; tested with a real ORCID sign-in on the live site and a scripted run of the failure paths. It uses ORCID's Public API, which is licensed for non-commercial use; a commercial launch needs ORCID's Member API |
 | Further expert identity (zkTLS for degrees and employers, work email) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |
