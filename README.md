@@ -303,11 +303,11 @@ The main site mocks nothing: it uses Circle's USDC. The demo site (https://kalib
 |---|---|---|---|
 | Biar | Solo builder: mechanism design, contracts, frontend, backend | [@justbiar](https://github.com/justbiar) | Through GitHub |
 
-**After the hackathon:** yes. I work on AI data platforms myself and want to keep building Kalibra part time, starting with a pilot.
+**After the hackathon:** yes. I work as an expert on AI training platforms such as Outlier, which is a regular source of income for me, and want to keep building Kalibra part time, starting with a pilot.
 
 ## 15. Anything else
 
-- **Founder-market fit:** I work on AI data platforms (DataAnnotation, Mercor) myself, so I know the expert side of this market first-hand.
+- **Founder-market fit:** I work as an expert on AI training platforms (Outlier, DataAnnotation, Mercor) and earn a regular income from this work, so I know the expert side of this market first-hand.
 - **Why stake works here:** a ban costs a cheater nothing because they sign up again; a slashed stake costs them money every time.
 - **Why the company has a veto but cannot take the money:** the veto only blocks a pending root; the budget stays in escrow, and earnings that are already final are never reduced.
 

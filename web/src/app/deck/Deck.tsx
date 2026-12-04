@@ -275,6 +275,10 @@ const SLIDES: ReactNode[] = [
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 text-[19px]">
+        <div className="col-span-2 rounded-[1.5rem] bg-flame p-5 text-white">
+          <div className="mb-1 font-mono text-[13px] uppercase tracking-[0.15em] text-white/75">Pazarın içinden</div>
+          Outlier gibi AI eğitim platformlarında uzman olarak çalışıyorum ve düzenli gelirimi buradan elde ediyorum. Kalibra’nın çözdüğü sorunları her gün yaşıyorum.
+        </div>
         {[
           ["Bu hafta", "Kontrat, 30 test, canlı site, demo"],
           ["Doğrulama", "GitHub ve ORCID OAuth, canlıda"],
