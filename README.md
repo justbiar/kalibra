@@ -52,7 +52,7 @@
 
 | What happens | Network | Explorer link |
 |---|---|---|
-| Not recorded yet: create pool, stake, settle (postRoot and slash), claim. Added here once the demo runs on Fuji | Avalanche Fuji (43113) | N/A until then |
+| Company opens the "Biyoloji AI Yanıt Karşılaştırması" project from the live site: 10 USDC locked in escrow (9.75 USDC budget after the 2.5% fee), 2 USDC minimum stake | Avalanche Fuji (43113) | [createPool](https://testnet.snowtrace.io/tx/0x16a3605e70560f7b4bb08bafaf1c02a3254f64bde5f675e108ba7a4d1983fa73) |
 
 ### 3.3 Own Avalanche L1
 
@@ -266,7 +266,7 @@ pnpm run deploy     # Cloudflare Workers; set secrets with: npx wrangler secret 
 | Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
 | MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
 | Demo transactions on Fuji | ❌ Not started | Needs test USDC in two wallets; added to section 3.2 when done |
-| GitHub verification on expert profiles | ✅ Working | Live; OAuth App set up. Tested with a scripted run (GitHub's final step simulated); a manual sign-in on the live site is still to be done |
+| GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |
 | Further expert identity (ORCID, zkTLS for degrees and employers) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |

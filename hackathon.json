@@ -34,7 +34,13 @@
       "verified": true
     }
   ],
-  "demoTransactions": [],
+  "demoTransactions": [
+    {
+      "what": "Company opens a labeling project from the live site and locks 10 USDC in escrow (createPool)",
+      "chainId": 43113,
+      "txHash": "0x16a3605e70560f7b4bb08bafaf1c02a3254f64bde5f675e108ba7a4d1983fa73"
+    }
+  ],
   "mocked": [],
   "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Anthropic Claude (claude-opus-5-5) drafts task sets; both only draft, a human reviews and funds."
 }
