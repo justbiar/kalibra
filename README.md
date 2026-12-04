@@ -21,7 +21,7 @@
 | **L1 bonus claimed** | Yes: Kalibra L1, see [section 3.3](#33-own-avalanche-l1) |
 | **Tech stack** | Solidity, Foundry, OpenZeppelin, Next.js 16, wagmi, viem, Cloudflare Workers + D1, OpenZeppelin merkle-tree, MCP |
 | **Team** | Biar (solo), see [Team](#14-team) |
-| **Status** | Partially working: contract live and verified on Fuji, live frontend and API; the full flow (fund, stake, answer, settle, claim) is recorded on Fuji through the demo deployment, which uses Demo USDC |
+| **Status** | Partially working: KalibraPool v2 live and verified on Fuji and running on Kalibra L1, live frontend and API on three sites; the full flow (fund, stake, signed answers, slash by proof, settle, veto, claim) is recorded on Fuji and on the L1 through the demo deployments, which use Demo USDC. The ICTT bridge that would bring Circle USDC to the L1 is deployed but not relayed |
 
 ## 2. Event partner technologies
 
@@ -41,7 +41,7 @@
 | Avalanche | ICM (Teleporter) and ICTT | `ERC20TokenHome` on C-Chain and `ERC20TokenRemote` on the L1 to bring Circle USDC to Kalibra L1; deployed, registration message sent, not yet delivered (section 3.3) | Partial |
 | Avalanche | Avalanche MCP server | Docs and contract lookups while building (through Claude Code) | Minor (build tooling) |
 
-**Bonus tasks attempted:** None.
+**Bonus tasks attempted:** Own Avalanche L1 (Kalibra L1, section 3.3): done, with the full flow running on it. ICM/ICTT for Circle USDC: deployed on both chains, message not delivered (section 3.3 lists every relay path we tried).
 
 ## 3. Onchain deployments
 
@@ -197,7 +197,8 @@ flowchart LR
     Pool <-->|USDC transfers| USDC[(Circle USDC on Fuji)]
     Web -->|EIP-191 signed requests| API[API routes: tasks, answers, settle, payouts]
     API --> D1[(Cloudflare D1: tasks, answers, epochs, leaf lists)]
-    API -->|operator key: postRoot, slash| Pool
+    API -->|operator key: postRoot| Pool
+    API -->|slash with proof: check answer + expert's signed answer| Pool
     API -->|reads pools and stakes| Pool
     Web --> Assistant[Kalibra AI assistant]
     Assistant --> LLM[DeepSeek via OpenRouter]
@@ -302,7 +303,7 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | `FUJI_RPC_URL` | Yes | Fuji RPC endpoint |
 | `PRIVATE_KEY` | Only to deploy, and as the operator key in local dev | Fuji-only deployer key; the web app uses it as `OPERATOR_PRIVATE_KEY` in dev |
 | `USDC_ADDRESS`, `OPERATOR_ADDRESS`, `TREASURY_ADDRESS`, `FEE_BPS` | Only to deploy | Constructor arguments of KalibraPool |
-| `OPERATOR_PRIVATE_KEY` | Yes for settlement (Worker secret) | Wallet with OPERATOR_ROLE that posts roots and slashes |
+| `OPERATOR_PRIVATE_KEY` | Yes for settlement (Worker secret) | Wallet with OPERATOR_ROLE that posts roots; it also submits slash proofs, which anyone could submit |
 | `OPERATOR_API_SECRET` | No | Lets a cron call settle with a bearer token |
 | `NEXT_PUBLIC_FUJI_RPC_URL`, `NEXT_PUBLIC_POOL_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | Yes (web) | Public chain config, set in `web/wrangler.jsonc` |
 | `OPENROUTER_API_KEY` | No | Kalibra AI assistant through OpenRouter |
@@ -341,12 +342,12 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 |---|---|---|
 | KalibraPool on Fuji (escrow, stake, slash by proof, Merkle claim, limited veto, close) | ✅ Working | Deployed and verified; 35 Foundry tests |
 | Live web app with wallet flows | ✅ Working | All pages live; the full flow is recorded on Fuji through the demo site (section 3.2) |
-| Settlement (grading, slashing, root posting, vetoed epochs) | ✅ Working | Covered by the e2e script |
+| Settlement (grading, slashing by proof, root posting, re-grading after a veto, triggered by the company or any staked expert) | ✅ Working | e2e script passes on a local chain, on the demo site (Fuji) and on Kalibra L1; also tested by hand in the browser on the demo site |
 | Browser redaction of secrets and personal data | ✅ Working | Regex rules plus an entropy pass, before upload |
 | Kalibra AI project assistant | ✅ Working | Live through OpenRouter |
 | Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
 | MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
-| Demo transactions on Fuji | 🟡 Partial | Full flow recorded on the demo deployment with Demo USDC; on the main site only `createPool` with Circle USDC so far |
+| Demo transactions on Fuji | 🟡 Partial | Full v2 flow recorded on the demo deployment with Demo USDC; the main site's v2 pool has no project yet (the v1 pool recorded a `createPool` with Circle USDC) |
 | Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, ready expert profile, prefilled project form, three sample projects; tested end to end |
 | Who can join a project (open, verified GitHub, verified ORCID) | ✅ Working | Chosen by the company when posting; enforced by the API when answers are submitted and by the apply panel before staking. The contract does not know the rule, so an unverified wallet can still stake directly on chain, but its answers are refused (its stake is returned after the project ends) |
 | GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |
@@ -354,7 +355,7 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | Further expert identity (zkTLS for degrees and employers, work email) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Kalibra L1 (own Avalanche L1) | ✅ Working | Chain 288960 on Fuji, KALI gas, KalibraPool deployed; the full flow (createPool, stake, answers, settle, claim) recorded on it through https://kalibra-l1.selfbiar.workers.dev (section 3.2). Runs on one Ava Labs managed testnet node. Its explorer is the RPC-backed page built into the app, because the Avalanche Explorer does not index it yet |
-| ICTT bridge for Circle USDC (C-Chain to Kalibra L1) | 🟡 Partial | Both sides deployed and the registration message sent over ICM; no relayer has delivered it yet (the managed relayer failed to start), so the L1 pool uses Demo USDC |
+| ICTT bridge for Circle USDC (C-Chain to Kalibra L1) | 🟡 Partial | Both sides deployed and the registration message sent over ICM; no relayer has delivered it yet. The Builder Console's managed relayer fails to start (`Unexpected token '<'`, retried on 5 Dec), Glacier's signature aggregator returns 500, the managed node has no `warp_*` API, and a self-built signature aggregator cannot reach the managed validator over P2P. The L1 pool uses Demo USDC until then |
 | Private earnings with eERC | ❌ Not started | Roadmap. It also has to fit the promise that payouts are publicly checkable, so it is an option for experts, not the default |
 
 The main site mocks nothing: it uses Circle's USDC. The L1 site (https://kalibra-l1.selfbiar.workers.dev) uses the same demo setup on Kalibra L1: burner wallets and Demo USDC (`MockUSDC` at `0x03e9…661E` on the L1), because the ICTT bridge for Circle USDC is not connected yet; the KALI gas it hands out is the L1's real native token. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser. On the demo site the GitHub and ORCID checks are also mocked: **Verify (demo)** links a simulated account without any sign-in, and the profile marks it "Simulated (demo)". The main site only accepts real GitHub and ORCID OAuth.
