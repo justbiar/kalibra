@@ -7,6 +7,7 @@ import { POOL, publicClient } from "./chain";
 import { listPools, getPoolSummary, type PoolSummary } from "./pools";
 import { db } from "./store";
 import { getGithubLink } from "./github";
+import { getOrcidLink } from "./orcid";
 import { payoutFor } from "./settle";
 import { MAX_CHECKS, MAX_TASKS, toDraft } from "./assistant";
 import { saveDraft } from "./drafts";
@@ -120,7 +121,7 @@ export function buildMcpServer(origin: string) {
     {
       title: "Expert summary",
       description:
-        "Public profile (with the verified GitHub account, if linked) and per-project positions of a wallet: stake, earned, claimable now, in the veto window, already claimed and answers submitted.",
+        "Public profile (with the verified GitHub account and ORCID iD, if linked) and per-project positions of a wallet: stake, earned, claimable now, in the veto window, already claimed and answers submitted.",
       inputSchema: { address: z.string().describe("The expert's 0x wallet address") },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -160,6 +161,7 @@ export function buildMcpServer(origin: string) {
         github_verified: await getGithubLink(addr).then((g) =>
           g ? { login: g.login, profile_url: g.profileUrl, account_created_at: g.accountCreatedAt, public_repos: g.publicRepos, followers: g.followers } : null,
         ),
+        orcid_verified: await getOrcidLink(addr).then((o) => (o ? { orcid: o.orcid, name: o.name, profile_url: o.profileUrl, public_works: o.works } : null)),
         positions: positions.filter(Boolean),
         claim_url: `${origin}/earnings`,
       });

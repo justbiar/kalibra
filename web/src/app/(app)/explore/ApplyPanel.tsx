@@ -8,7 +8,7 @@ import { erc20Abi, kalibraPoolAbi } from "@/lib/abi";
 import { EXPLORER, POOL_ADDRESS, USDC_ADDRESS } from "@/lib/wagmi";
 import { useUsdc } from "@/lib/hooks";
 import { useNow } from "@/lib/useNow";
-import { poolStatus, stakeAmount, timeLeft, usd, useGithubLink, useProfile, useStake, type PoolSummary } from "@/lib/market";
+import { poolStatus, stakeAmount, timeLeft, usd, useGithubLink, useOrcidLink, useProfile, useStake, type PoolSummary } from "@/lib/market";
 import { Badge, Progress } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { GetUsdcLink, EnterDemoButton } from "@/components/DemoBar";
@@ -22,6 +22,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
   const { connect, isPending: connecting } = useConnect();
   const profile = useProfile(address);
   const github = useGithubLink(address);
+  const orcid = useOrcidLink(address);
   const stake = useStake(p.id);
   const usdc = useUsdc();
   const now = useNow();
@@ -33,6 +34,9 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
   }, [onClose]);
 
   const amount = stakeAmount(p.minStake);
+  const verified = [github.data?.link && `GitHub @${github.data.link.login}`, orcid.data?.link && `ORCID ${orcid.data.link.orcid}`]
+    .filter(Boolean)
+    .join(" and ");
   const staked = (stake.data ?? 0n) > 0n;
   const status = poolStatus(p, now);
   const open = status.tone === "open";
@@ -42,7 +46,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
       done: Boolean(profile.data),
       title: "Expert profile",
       text: profile.data
-        ? `${profile.data.name} · ${github.data?.link ? `GitHub @${github.data.link.login} verified` : profile.data.headline}`
+        ? `${profile.data.name} · ${verified ? `${verified} verified` : profile.data.headline}`
         : "Name, headline and skills. Reused for every project.",
     },
     { done: staked, title: `Stake ${usd(amount)} USDC`, text: "Refunded when the project ends, unless you fail hidden quality checks." },

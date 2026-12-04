@@ -70,7 +70,20 @@ export type GithubLink = {
   followers: number;
   verifiedAt: number;
 };
-type ProfileRes = { profile: Profile | null; github: GithubLink | null; githubAvailable: boolean };
+export type OrcidLink = {
+  orcid: string;
+  name: string | null;
+  profileUrl: string;
+  works: number | null;
+  verifiedAt: number;
+};
+type ProfileRes = {
+  profile: Profile | null;
+  github: GithubLink | null;
+  githubAvailable: boolean;
+  orcid: OrcidLink | null;
+  orcidAvailable: boolean;
+};
 
 const profileQuery = (address?: string) => ({
   queryKey: ["profile", address?.toLowerCase()],
@@ -93,6 +106,19 @@ export function usePendingGithub() {
 /** The expert's verified GitHub account (same request as the profile). */
 export function useGithubLink(address?: string) {
   return useQuery({ ...profileQuery(address), select: (r: ProfileRes) => ({ link: r.github, available: r.githubAvailable }) });
+}
+
+/** An ORCID iD this browser verified that the next profile save will attach. */
+export function usePendingOrcid() {
+  return useQuery({
+    queryKey: ["orcid-pending"],
+    queryFn: () => getJson<{ pending: OrcidLink | null }>("/api/orcid/pending").then((r) => r.pending),
+  });
+}
+
+/** The expert's verified ORCID iD (same request as the profile). */
+export function useOrcidLink(address?: string) {
+  return useQuery({ ...profileQuery(address), select: (r: ProfileRes) => ({ link: r.orcid, available: r.orcidAvailable }) });
 }
 
 export function useStake(poolId: string) {

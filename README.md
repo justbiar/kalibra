@@ -96,7 +96,7 @@ Concrete scenario: a lab hires 50 Solidity experts to rank model answers for a w
 Kalibra replaces both trusts with a contract on Avalanche.
 
 1. **The company posts a project.** It describes the work, uploads tasks (two model responses per prompt), marks some as hidden check tasks with known answers, and locks the budget in USDC in KalibraPool. Only a salted hash of the check answers goes onchain, so they stay secret. Task text is redacted in the browser before it leaves the machine (API keys, tokens, private keys, emails, IBANs, phone numbers, high-entropy strings).
-2. **Experts stake to join.** An expert connects a wallet, fills a profile, can verify their GitHub account with OAuth (a verified badge with account age and public work), and stakes USDC (the project's minimum stake). Stake is skin in the game.
+2. **Experts stake to join.** An expert connects a wallet, fills a profile, can verify their GitHub account (a badge with account age and public work) and their ORCID iD (for researchers: a badge with the count of public works), both through OAuth, and stakes USDC (the project's minimum stake). Stake is skin in the game.
 3. **Experts work.** They compare response A and B for each prompt. Check tasks look like any other task. Active time per task is tracked as a helper signal against bots.
 4. **Settlement.** The operator settles an epoch: experts who failed a check task are slashed onchain and their stake goes into the project budget; everyone else earns the per-task rate. A cumulative Merkle root of all earnings is posted with `postRoot`, and the leaf list is published so anyone can recompute it.
 5. **Challenge window.** The company can veto a root during the window. After that, it is final.
@@ -151,6 +151,7 @@ flowchart LR
 | Web app | Expert pages (Explore, Work, Earnings, Profile) and company pages (Post a project, My projects); browser redaction; wallet transactions | Next.js 16 App Router, Tailwind 4, wagmi 3, viem 2 |
 | API routes | Task upload (checked against the onchain check-answer hash), answer intake (needs a stake), settlement, payouts and proofs, profiles; every write is an EIP-191 signed request | Next.js route handlers on Cloudflare Workers |
 | GitHub verification | Ties a GitHub account to a wallet: GitHub OAuth confirms the account and the server parks its public profile under an HttpOnly cookie ticket (no token kept); the next signed profile save attaches it to the wallet; one GitHub account per wallet | GitHub OAuth App (web flow) |
+| ORCID verification | Same flow for researchers: ORCID OAuth with the `/authenticate` scope returns the ORCID iD and public name, the server counts public works once, parks it under a cookie ticket (no token kept), and the next signed profile save attaches it; one iD per wallet | ORCID Public API (OAuth) |
 | Settlement | Grades answers, slashes cheaters, builds the cumulative tree, posts the root, handles vetoed epochs | @openzeppelin/merkle-tree, viem operator wallet |
 | Data store | Tasks, answers, epochs, leaf lists, profiles, AI drafts | Cloudflare D1 |
 | Kalibra AI | Chat assistant that interviews a company and drafts a project | DeepSeek model via OpenRouter |
@@ -179,7 +180,7 @@ All contract tests are in `contracts/test/KalibraPool.t.sol`: 30 Foundry tests, 
 | First-depositor / share inflation (vaults) | No | No shares; budgets and stakes are plain per-pool balances | N/A |
 | Operator posts a bad root | Yes | Challenge window (60 seconds to 7 days, set per pool) with company veto; root total cannot decrease; leaf lists published | `test_veto_companyCanRejectWithinWindow`, `test_veto_afterWindowReverts`, `test_claim_duringChallengeWindowReverts`, `test_postRoot_totalCannotDecrease` |
 | Funds stuck | Yes | Stakes are withdrawable after `endTime + challengeWindow`; unassigned budget returns to the company through closePool; topUp rejects closed pools | `test_withdrawStake_onlyAfterEndAndWindow`, `test_closePool_refundsUnassignedBudgetOnly`, `test_topUp_revertsOnZeroUnknownOrClosed` |
-| GitHub account takeover or open redirect in OAuth | Yes | The OAuth state is random, one-time, expires in 10 minutes and must come back to the browser that started it (cookie); the verified account is attached only by a wallet-signed profile save from that browser, through a one-time ticket; the return path must be a same-site path; no GitHub token is stored | `web/scripts/github-link.ts` (16 checks: state cookie, reused state, cancel, open redirect, one-time ticket, one GitHub account per wallet, unlink) |
+| GitHub account takeover or open redirect in OAuth | Yes | The OAuth state is random, one-time, expires in 10 minutes and must come back to the browser that started it (cookie); the verified account is attached only by a wallet-signed profile save from that browser, through a one-time ticket; the return path must be a same-site path; no GitHub token is stored | `web/scripts/github-link.ts` (16 checks: state cookie, reused state, cancel, open redirect, one-time ticket, one GitHub account per wallet, unlink) and `web/scripts/orcid-link.ts` (15 checks, same cases for ORCID) |
 | Secrets in task data | Yes | Redaction runs in the company's browser before upload; check answers are never returned by the API | e2e: "tasks API hides honeypots" |
 
 **Static analysis:** Not run (Slither is not installed in this environment).
@@ -241,6 +242,7 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | `ANTHROPIC_API_KEY` | No | Claude task generator |
 | `NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_DEMO_URL` | No | `1` builds the demo site (burner wallets, faucet); the URL makes the main site link to it |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | GitHub OAuth App for profile verification; callback URL `https://<your-site>/api/github/callback` |
+| `ORCID_CLIENT_ID`, `ORCID_CLIENT_SECRET` | No | ORCID Public API client (orcid.org Developer Tools) for researcher verification; redirect URI `https://<your-site>/api/orcid/callback` |
 
 **Tests:** `cd contracts && forge test` runs 30 tests: every function that moves funds, their failure paths, access control, and two fuzz tests for solvency and claim ownership. `web/scripts/e2e.ts` runs the backend and contract flow on a local anvil chain (upload, stake, answer, settle with a slash, challenge window, claim, veto); its header explains the setup.
 
@@ -279,13 +281,14 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | Demo transactions on Fuji | 🟡 Partial | Full flow recorded on the demo deployment with Demo USDC; on the main site only `createPool` with Circle USDC so far |
 | Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, tested end to end |
 | GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |
-| Further expert identity (ORCID, zkTLS for degrees and employers) | ❌ Not started | Name, headline and skills are self-declared |
+| ORCID verification on expert profiles | 🟡 Partial | Code done and passes a scripted run against a local server (ORCID itself answers the token call); not yet tested with a real ORCID sign-in on the live site. It uses ORCID's Public API, which is licensed for non-commercial use; a commercial launch needs ORCID's Member API |
+| Further expert identity (zkTLS for degrees and employers, work email) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |
 
 The main site mocks nothing: it uses Circle's USDC. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser.
 
-**Known limitations:** grading runs off-chain, so the operator is trusted within the limits in section 8.1; apart from an optional GitHub account, expert skills are self-declared; check tasks and active time are the only quality signals; one operator wallet settles every pool.
+**Known limitations:** grading runs off-chain, so the operator is trusted within the limits in section 8.1; apart from an optional GitHub account and ORCID iD, expert skills are self-declared; check tasks and active time are the only quality signals; one operator wallet settles every pool.
 
 **Next steps:** deeper expert verification (zkTLS for degrees and employers, GitHub activity in the expert's skill areas); multisig or optimistic-oracle root posting; private earnings with eERC; selling finished data sets to AI agents with royalties to contributors; a pilot with one AI lab and 20 experts. Needs: a design-partner lab, an audit, and time.
 
