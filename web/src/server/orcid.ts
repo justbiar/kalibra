@@ -24,6 +24,7 @@ export type OrcidLink = {
   profileUrl: string;
   works: number | null; // public works on the record, null when it could not be read
   verifiedAt: number;
+  simulated?: boolean; // demo site only: no ORCID sign-in happened
 };
 
 type PendingState = { next: string; exp: number };
@@ -155,6 +156,20 @@ export async function attachPendingOrcid(address: string, ticket: string | undef
 
   await kv.set(key.owner(link.orcid), addr);
   await kv.set(key.link(addr), link);
+  return link;
+}
+
+/** Demo site only: a stand-in ORCID link so visitors can try ORCID-only projects without an iD. */
+export async function linkSimulatedOrcid(address: string): Promise<OrcidLink> {
+  const link: OrcidLink = {
+    orcid: "0000-0000-0000-0000",
+    name: "Demo researcher",
+    profileUrl: "https://orcid.org",
+    works: 0,
+    verifiedAt: Date.now(),
+    simulated: true,
+  };
+  await kv.set(key.link(address), link);
   return link;
 }
 

@@ -19,6 +19,8 @@ import { Badge, Empty, PageHeader } from "@/components/ui";
 import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
 import { OrcidCard, OrcidMark } from "./OrcidCard";
+import { DEMO } from "@/lib/demo";
+import { DEMO_VERIFY_TEXT, DemoVerifyButton } from "@/components/DemoVerify";
 
 const SKILLS = [
   "Solidity",
@@ -290,8 +292,14 @@ function GithubCard({
     <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-ink/10 bg-paper p-5">
       {shown ? (
         <>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={shown.avatarUrl} alt="" className="h-12 w-12 rounded-full" />
+          {shown.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={shown.avatarUrl} alt="" className="h-12 w-12 rounded-full" />
+          ) : (
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-ink text-white">
+              <GithubMark className="h-6 w-6" />
+            </span>
+          )}
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <a href={shown.profileUrl} target="_blank" rel="noreferrer" className="font-semibold hover:underline">
@@ -300,10 +308,13 @@ function GithubCard({
               <Badge tone="open">
                 <Icon name="check" className="h-3 w-3" /> GitHub verified
               </Badge>
+              {shown.simulated && <Badge tone="warn">Simulated (demo)</Badge>}
               {shown === pending && <Badge tone="warn">Save your profile to attach it</Badge>}
             </div>
             <div className="mt-0.5 text-xs text-ink/55">
-              On GitHub since {new Date(shown.accountCreatedAt).getFullYear()} · {shown.publicRepos} public repos · {shown.followers} followers
+              {shown.simulated
+                ? "Demo stand-in: no GitHub sign-in happened."
+                : `On GitHub since ${new Date(shown.accountCreatedAt).getFullYear()} · ${shown.publicRepos} public repos · ${shown.followers} followers`}
             </div>
           </div>
           {shown === link ? (
@@ -326,7 +337,9 @@ function GithubCard({
             <div className="mt-0.5 text-xs text-ink/55">
               {available
                 ? "Companies see a verified badge with your account age and public work. We read only your public profile and keep no token."
-                : "GitHub verification is not switched on for this deployment yet."}
+                : DEMO
+                  ? DEMO_VERIFY_TEXT
+                  : "GitHub verification is not switched on for this deployment yet."}
             </div>
           </div>
           {available ? (
@@ -334,6 +347,8 @@ function GithubCard({
               <GithubMark className="h-4 w-4" />
               Connect GitHub
             </a>
+          ) : DEMO ? (
+            <DemoVerifyButton kind="github" address={address} />
           ) : (
             <button className="btn" disabled>
               <GithubMark className="h-4 w-4" />

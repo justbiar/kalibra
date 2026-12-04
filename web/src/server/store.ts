@@ -84,6 +84,7 @@ export const kv: KV = {
 // ---------------- data model ----------------
 
 import type { Choice } from "@/lib/signing";
+import type { Access } from "@/lib/access";
 export type { Choice };
 
 export type Task = { id: string; prompt: string; a: string; b: string };
@@ -94,6 +95,7 @@ export type Listing = {
   category: string;
   requirements: string;
   companyName: string;
+  access?: Access; // who may work on it; missing means "open"
 };
 
 export type ExpertProfile = {

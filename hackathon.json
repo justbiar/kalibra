@@ -75,10 +75,31 @@
       "what": "Demo site: expert claims 5 Demo USDC with a Merkle proof after the challenge window (claim)",
       "chainId": 43113,
       "txHash": "0xb6c7f2b4e450ac3f6e34357a34019d61a321bbcc40f028c24a68efc3e4ae37a0"
+    },
+    {
+      "what": "Demo site: three sample projects posted by the operator: open to everyone (#2), GitHub only (#3), ORCID only (#4) (createPool)",
+      "chainId": 43113,
+      "txHash": "0x56bc373990bc48e0ba18d61081f38bd9ec59e37893f6ebe723e378c663e3cb08"
+    },
+    {
+      "what": "Demo site: a visitor's demo expert with a simulated ORCID iD stakes in the ORCID-only project (stake)",
+      "chainId": 43113,
+      "txHash": "0x7da934e2240d2c101b083ce8178c101b5994cde250e5d141c0fc2ea7d472b334"
+    },
+    {
+      "what": "Demo site: the visitor settles the sample project; the operator posts the payout root (5 answers paid) (postRoot)",
+      "chainId": 43113,
+      "txHash": "0xe205ecad403ac6100a793ea5d3ae8af8359c5aeb640928110d89726c9ec29ed9"
+    },
+    {
+      "what": "Demo site: the visitor claims 5 Demo USDC after the challenge window (claim)",
+      "chainId": 43113,
+      "txHash": "0x5d3e9d7ae4d43330c4b04319bcb94b7f12b464f1c8b7611c62c34ffbc346863a"
     }
   ],
   "mocked": [
-    "Demo USDC on the demo site (https://kalibra-demo.selfbiar.workers.dev): an open-mint MockUSDC stands in for Circle USDC so visitors can try the flow without test USDC. The main site uses Circle USDC."
+    "Demo USDC on the demo site (https://kalibra-demo.selfbiar.workers.dev): an open-mint MockUSDC stands in for Circle USDC so visitors can try the flow without test USDC. The main site uses Circle USDC.",
+    "GitHub and ORCID verification on the demo site only: a one-click button links a simulated account, labeled \"Simulated (demo)\", so visitors can try projects that require one. The main site uses real OAuth."
   ],
   "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Anthropic Claude (claude-opus-5-5) drafts task sets; both only draft, a human reviews and funds."
 }

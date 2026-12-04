@@ -8,6 +8,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   DEMO,
   demoWallets,
+  ensureDemoProfile,
   fundDemoWallets,
   resetDemoWallets,
   setDemoRole,
@@ -35,7 +36,7 @@ export function DemoBar() {
   useEffect(() => {
     if (!DEMO || !empty || funding.current) return;
     funding.current = true;
-    fundDemoWallets()
+    Promise.all([fundDemoWallets(), ensureDemoProfile()])
       .then(() => qc.invalidateQueries())
       .catch(() => (funding.current = false));
   }, [empty, qc]);
@@ -149,7 +150,10 @@ export function EnterDemoButton({
             chainId: avalancheFuji.id,
           });
           setBusy("Funding with test AVAX and Demo USDC…");
-          await fundDemoWallets().catch(() => null); // the bar's Top up retries
+          await Promise.all([
+            fundDemoWallets().catch(() => null), // the bar's Top up retries
+            ensureDemoProfile().catch(() => null),
+          ]);
           qc.invalidateQueries();
         } finally {
           setBusy("");

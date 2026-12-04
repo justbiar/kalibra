@@ -8,6 +8,7 @@ import { poolStatus, timeLeft, usd, usePoolList, type PoolSummary } from "@/lib/
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { ApplyPanel } from "./ApplyPanel";
+import { ACCESS, accessOf } from "@/lib/access";
 
 export function Explore() {
   const pools = usePoolList();
@@ -133,6 +134,7 @@ function ProjectCard({ p, now, active, onClick }: { p: PoolSummary; now: bigint;
       <div className="mt-auto space-y-3">
         <div className="flex flex-wrap gap-1.5">
           <Badge tone="violet">{l.category}</Badge>
+          {accessOf(l) !== "open" && <Badge tone="warn">{ACCESS[accessOf(l)].short}</Badge>}
           <Badge>
             <Icon name="shield" className="h-3 w-3" /> {usd(p.budget)} USDC escrowed
           </Badge>

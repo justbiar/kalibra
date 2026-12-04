@@ -21,6 +21,8 @@ import { Icon } from "@/components/Icon";
 import { Badge } from "@/components/ui";
 import { AiGenerator } from "./AiGenerator";
 import { AiAssistant, type AssistantProject } from "./AiAssistant";
+import { ACCESS, accessOf, type Access } from "@/lib/access";
+import { DEMO } from "@/lib/demo";
 
 const STEPS = ["Project details", "Tasks", "Budget and rules", "Review and fund"] as const;
 const CATEGORIES = ["Code review", "Smart contracts", "Reasoning", "Safety", "Writing", "Finance", "Legal", "Medical", "Other"];
@@ -45,11 +47,12 @@ export default function NewProjectPage() {
 
   const [listing, setListing] = useState<Listing>({
     title: "Rank model answers on Solidity security",
-    companyName: "",
+    companyName: DEMO ? "Demo Company" : "",
     category: "Smart contracts",
     description:
       "We are fine-tuning a code assistant for smart contract developers. For each prompt you see two model answers and pick the one that is more correct and more useful. Expect around 1 minute per task.",
     requirements: "Hands-on Solidity experience. You can spot reentrancy, access control and integer issues.",
+    access: "open",
   });
   const [tasks, setTasks] = useState<DraftTask[]>(SAMPLE_TASKS);
   const [deposit, setDeposit] = useState("20");
@@ -265,6 +268,20 @@ export default function NewProjectPage() {
             <Field label="Who should apply (optional)">
               <textarea className="field h-20" maxLength={2000} value={listing.requirements} onChange={(e) => set("requirements")(e.target.value)} />
             </Field>
+            <Field label="Who can join" hint="Checked by Kalibra before answers are accepted.">
+              <div className="grid gap-2 sm:grid-cols-3">
+                {(Object.keys(ACCESS) as Access[]).map((a) => (
+                  <button
+                    key={a}
+                    onClick={() => setListing((l) => ({ ...l, access: a }))}
+                    className={`rounded-xl border p-3 text-left text-sm ${accessOf(listing) === a ? "border-ink bg-ink text-paper" : "border-ink/15 hover:border-ink/40"}`}
+                  >
+                    <div className="font-medium">{ACCESS[a].label}</div>
+                    <div className={`mt-0.5 text-xs ${accessOf(listing) === a ? "text-paper/70" : "text-ink/55"}`}>{ACCESS[a].text}</div>
+                  </button>
+                ))}
+              </div>
+            </Field>
           </>
         )}
 
@@ -364,7 +381,7 @@ export default function NewProjectPage() {
                 <div className="eyebrow">Listing</div>
                 <div className="text-lg font-semibold">{listing.title}</div>
                 <div className="text-sm text-ink/60">
-                  {listing.companyName} · {listing.category}
+                  {listing.companyName} · {listing.category} · {ACCESS[accessOf(listing)].label}
                 </div>
                 <p className="line-clamp-4 text-sm text-ink/70">{listing.description}</p>
               </div>

@@ -12,7 +12,9 @@ import { poolStatus, stakeAmount, timeLeft, usd, useGithubLink, useOrcidLink, us
 import { Badge, Progress } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { GetUsdcLink, EnterDemoButton } from "@/components/DemoBar";
-import { DEMO } from "@/lib/demo";
+import { DEMO, demoWallets, setDemoRole } from "@/lib/demo";
+import { useQueryClient } from "@tanstack/react-query";
+import { ACCESS, accessOf } from "@/lib/access";
 import { TxButton } from "@/components/TxButton";
 
 export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: () => void }) {
@@ -26,6 +28,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
   const stake = useStake(p.id);
   const usdc = useUsdc();
   const now = useNow();
+  const qc = useQueryClient();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -34,6 +37,8 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
   }, [onClose]);
 
   const amount = stakeAmount(p.minStake);
+  const access = accessOf(l);
+  const accessMet = access === "open" || (access === "github" ? Boolean(github.data?.link) : Boolean(orcid.data?.link));
   const verified = [github.data?.link && `GitHub @${github.data.link.login}`, orcid.data?.link && `ORCID ${orcid.data.link.orcid}`]
     .filter(Boolean)
     .join(" and ");
@@ -49,6 +54,15 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
         ? `${profile.data.name} · ${verified ? `${verified} verified` : profile.data.headline}`
         : "Name, headline and skills. Reused for every project.",
     },
+    ...(access === "open"
+      ? []
+      : [
+          {
+            done: accessMet,
+            title: access === "github" ? "Verify your GitHub account" : "Verify your ORCID iD",
+            text: accessMet ? "Verified. This project accepts you." : ACCESS[access].text,
+          },
+        ]),
     { done: staked, title: `Stake ${usd(amount)} USDC`, text: "Refunded when the project ends, unless you fail hidden quality checks." },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -75,10 +89,28 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
         {connecting ? "Connecting…" : "Connect wallet to apply"}
       </button>
     );
+  } else if (DEMO && demoWallets().role === "company") {
+    cta = (
+      <button
+        className="btn w-full py-3"
+        onClick={() => {
+          setDemoRole("expert");
+          qc.invalidateQueries();
+        }}
+      >
+        Switch to the demo expert to apply <Icon name="arrowRight" />
+      </button>
+    );
   } else if (!profile.data) {
     cta = (
       <Link href={`/profile?next=${encodeURIComponent(back)}`} className="btn w-full py-3">
         {profile.isLoading ? "Checking profile…" : "Complete your profile"}
+      </Link>
+    );
+  } else if (!accessMet) {
+    cta = (
+      <Link href={`/profile?next=${encodeURIComponent(back)}`} className="btn w-full py-3">
+        {access === "github" ? "Verify your GitHub account" : "Verify your ORCID iD"} <Icon name="arrowRight" />
       </Link>
     );
   } else if ((usdc.balance ?? 0n) < amount) {
@@ -135,6 +167,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
             <div className="flex flex-wrap gap-1.5">
               {status.label && <Badge tone={status.tone}>{status.label}</Badge>}
               <Badge tone="violet">{l.category}</Badge>
+              <Badge tone={access === "open" ? "open" : "warn"}>{ACCESS[access].short}</Badge>
               <Badge>
                 <Icon name="clock" className="h-3 w-3" /> {timeLeft(p.endTime, now)}
               </Badge>
@@ -205,7 +238,8 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
           </a>
         </div>
 
-        <div className="border-t border-ink/10 bg-paper px-6 py-4">{cta}</div>
+        {/* On the demo site the fixed demo bar sits at the bottom; keep the button above it. */}
+        <div className={`border-t border-ink/10 bg-paper px-6 pt-4 ${DEMO ? "pb-20" : "pb-4"}`}>{cta}</div>
       </aside>
     </div>
   );

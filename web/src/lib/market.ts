@@ -7,8 +7,16 @@ import { kalibraPoolAbi } from "./abi";
 import { getJson } from "./api";
 import { POOL_ADDRESS, USDC_DECIMALS } from "./wagmi";
 import type { Choice } from "./signing";
+import type { Access } from "./access";
 
-export type Listing = { title: string; description: string; category: string; requirements: string; companyName: string };
+export type Listing = {
+  title: string;
+  description: string;
+  category: string;
+  requirements: string;
+  companyName: string;
+  access?: Access;
+};
 
 export type PoolSummary = {
   id: string;
@@ -69,6 +77,7 @@ export type GithubLink = {
   publicRepos: number;
   followers: number;
   verifiedAt: number;
+  simulated?: boolean;
 };
 export type OrcidLink = {
   orcid: string;
@@ -76,6 +85,7 @@ export type OrcidLink = {
   profileUrl: string;
   works: number | null;
   verifiedAt: number;
+  simulated?: boolean;
 };
 type ProfileRes = {
   profile: Profile | null;

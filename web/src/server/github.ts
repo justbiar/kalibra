@@ -28,6 +28,7 @@ export type GithubLink = {
   publicRepos: number;
   followers: number;
   verifiedAt: number;
+  simulated?: boolean; // demo site only: no GitHub sign-in happened
 };
 
 type PendingState = { next: string; exp: number };
@@ -165,6 +166,27 @@ export async function attachPendingGithub(address: string, ticket: string | unde
 
   await kv.set(key.owner(link.id), addr);
   await kv.set(key.link(addr), link);
+  return link;
+}
+
+/** Demo site only: a stand-in GitHub link so visitors can try GitHub-only projects without an account. */
+export async function linkSimulatedGithub(address: string): Promise<GithubLink> {
+  const tag = address.slice(2, 8).toLowerCase();
+  const link: GithubLink = {
+    login: `demo-${tag}`,
+    id: 0,
+    name: "Demo expert",
+    avatarUrl: "",
+    profileUrl: "https://github.com",
+    accountCreatedAt: new Date().toISOString(),
+    publicRepos: 0,
+    followers: 0,
+    verifiedAt: Date.now(),
+    simulated: true,
+  };
+  await kv.set(key.link(address), link);
+  const p = await db.getProfile(address);
+  if (p) await db.setProfile(address, { ...p, github: link.login });
   return link;
 }
 

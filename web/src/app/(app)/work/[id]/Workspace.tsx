@@ -15,6 +15,7 @@ import { Badge, Empty, Progress, StatCard } from "@/components/ui";
 import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
 import { TxButton } from "@/components/TxButton";
+import { DEMO } from "@/lib/demo";
 
 type Draft = Record<string, { choice: Choice; activeMs: number }>;
 
@@ -201,6 +202,38 @@ export function Workspace({ id }: { id: string }) {
                   ? "Your answers are in. Earnings show up here once the company settles an epoch."
                   : "Earnings from settled epochs stay claimable below."}
             </Empty>
+          )}
+
+          {DEMO && pool && pool.company.toLowerCase() !== address?.toLowerCase() && Object.values(data.answers).some((a) => a.epoch === undefined) && (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-flame/30 bg-flame/5 p-4 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="font-semibold">Demo: settle this sample project yourself</div>
+                <div className="text-xs text-ink/60">
+                  On the demo site anyone may settle the sample projects. The operator grades your answers and posts the payout root; you
+                  claim after the {Math.round(pool.challengeWindow / 60) || 1} min veto window.
+                </div>
+              </div>
+              <button
+                className="btn"
+                disabled={submitting}
+                onClick={async () => {
+                  setSubmitting(true);
+                  setMsg("Settling: the operator posts the payout root on chain…");
+                  try {
+                    const r = await signedPost<{ epoch: number; total: string; paidAnswers: number }>(`/api/pools/${id}/settle`, "settle", id, {});
+                    setMsg(`Epoch ${r.epoch}: ${r.paidAnswers} answer(s) paid. Claim below once the veto window ends.`);
+                    tasksQ.refetch();
+                    payoutQ.refetch();
+                  } catch (e) {
+                    setMsg((e as Error).message);
+                  } finally {
+                    setSubmitting(false);
+                  }
+                }}
+              >
+                {submitting ? "Settling…" : "Settle now (demo)"}
+              </button>
+            </div>
           )}
 
           {answeredCount > 0 && (

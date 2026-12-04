@@ -60,6 +60,10 @@
 | Demo site: an expert stakes 2 Demo USDC to join | Avalanche Fuji (43113) | [stake](https://testnet.snowtrace.io/tx/0x59da47ade9832f2576522a40a0c90484182698b35ceae36b35ae5cc504307135) |
 | Demo site: the company settles; the operator posts the epoch 1 Merkle root (5 answers paid, 5 Demo USDC) | Avalanche Fuji (43113) | [postRoot](https://testnet.snowtrace.io/tx/0xb46ce374a1ab86b549d9fbddc301b8599cf3034d7f7e2bf86f74dacfb52a97de) |
 | Demo site: after the 120 s challenge window the expert claims 5 Demo USDC with a Merkle proof | Avalanche Fuji (43113) | [claim](https://testnet.snowtrace.io/tx/0xb6c7f2b4e450ac3f6e34357a34019d61a321bbcc40f028c24a68efc3e4ae37a0) |
+| Demo site: three sample projects posted by the operator: open to everyone (#2), GitHub only (#3), ORCID only (#4) | Avalanche Fuji (43113) | [createPool #4](https://testnet.snowtrace.io/tx/0x56bc373990bc48e0ba18d61081f38bd9ec59e37893f6ebe723e378c663e3cb08) |
+| Demo site: a visitor's demo expert with a simulated ORCID iD stakes in the ORCID-only project | Avalanche Fuji (43113) | [stake](https://testnet.snowtrace.io/tx/0x7da934e2240d2c101b083ce8178c101b5994cde250e5d141c0fc2ea7d472b334) |
+| Demo site: the visitor settles the sample project; the operator posts the payout root (5 answers paid) | Avalanche Fuji (43113) | [postRoot](https://testnet.snowtrace.io/tx/0xe205ecad403ac6100a793ea5d3ae8af8359c5aeb640928110d89726c9ec29ed9) |
+| Demo site: the visitor claims 5 Demo USDC after the challenge window | Avalanche Fuji (43113) | [claim](https://testnet.snowtrace.io/tx/0x5d3e9d7ae4d43330c4b04319bcb94b7f12b464f1c8b7611c62c34ffbc346863a) |
 
 ### 3.3 Own Avalanche L1
 
@@ -110,7 +114,7 @@ Kalibra replaces both trusts with a contract on Avalanche.
 
 Live: https://kalibra.selfbiar.workers.dev. Key screens: the landing page with live pool stats read from the contract; Explore (open projects); the apply drawer (connect, profile, stake); the task workspace (A/B choice with keyboard shortcuts, answer history, claim); Earnings; and Post a project (with Kalibra AI or manually, browser redaction, review and fund).
 
-**Fastest way, no wallet:** open https://kalibra-demo.selfbiar.workers.dev and press **Enter demo**. The browser gets two throwaway wallets (a company and an expert, kept in localStorage), and a faucet sends each a little Fuji AVAX for gas and 200 Demo USDC. A bar at the bottom switches between the two roles. Every step below then runs as real Fuji transactions against the demo KalibraPool, without a wallet extension.
+**Fastest way, no wallet:** open https://kalibra-demo.selfbiar.workers.dev and press **Enter demo**. The browser gets two throwaway wallets (a company and an expert, kept in localStorage), and a faucet sends each a little Fuji AVAX for gas and 200 Demo USDC. A bar at the bottom switches between the two roles. The demo expert gets a ready profile and the project form comes prefilled, so nothing has to be typed. Three sample projects are open to join: one open to everyone, one that requires a verified GitHub account and one that requires a verified ORCID iD; on the demo site a one-click **Verify (demo)** button links a simulated account, labeled as simulated. Visitors may settle these sample projects themselves to see the payout and claim it. Every step runs as real Fuji transactions against the demo KalibraPool, without a wallet extension.
 
 **How to try it with your own wallet (main site):**
 
@@ -279,14 +283,15 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
 | MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
 | Demo transactions on Fuji | 🟡 Partial | Full flow recorded on the demo deployment with Demo USDC; on the main site only `createPool` with Circle USDC so far |
-| Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, tested end to end |
+| Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, ready expert profile, prefilled project form, three sample projects; tested end to end |
+| Who can join a project (open, verified GitHub, verified ORCID) | ✅ Working | Chosen by the company when posting; enforced by the API when answers are submitted and by the apply panel before staking. The contract does not know the rule, so an unverified wallet can still stake directly on chain, but its answers are refused (its stake is returned after the project ends) |
 | GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |
 | ORCID verification on expert profiles | ✅ Working | Live; tested with a real ORCID sign-in on the live site and a scripted run of the failure paths. It uses ORCID's Public API, which is licensed for non-commercial use; a commercial launch needs ORCID's Member API |
 | Further expert identity (zkTLS for degrees and employers, work email) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |
 
-The main site mocks nothing: it uses Circle's USDC. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser.
+The main site mocks nothing: it uses Circle's USDC. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser. On the demo site the GitHub and ORCID checks are also mocked: **Verify (demo)** links a simulated account without any sign-in, and the profile marks it "Simulated (demo)". The main site only accepts real GitHub and ORCID OAuth.
 
 **Known limitations:** grading runs off-chain, so the operator is trusted within the limits in section 8.1; apart from an optional GitHub account and ORCID iD, expert skills are self-declared; check tasks and active time are the only quality signals; one operator wallet settles every pool.
 

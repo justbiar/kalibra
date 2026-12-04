@@ -7,6 +7,8 @@ import { useSignedPost } from "@/lib/api";
 import type { OrcidLink } from "@/lib/market";
 import { Badge } from "@/components/ui";
 import { Icon } from "@/components/Icon";
+import { DEMO } from "@/lib/demo";
+import { DEMO_VERIFY_TEXT, DemoVerifyButton } from "@/components/DemoVerify";
 
 /** The ORCID iD mark: a green circle with "iD". */
 export function OrcidMark({ className = "" }: { className?: string }) {
@@ -71,6 +73,7 @@ export function OrcidCard({
               <Badge tone="open">
                 <Icon name="check" className="h-3 w-3" /> ORCID verified
               </Badge>
+              {shown.simulated && <Badge tone="warn">Simulated (demo)</Badge>}
               {shown === pending && <Badge tone="warn">Save your profile to attach it</Badge>}
             </div>
             <div className="mt-0.5 font-mono text-xs text-ink/55">
@@ -95,13 +98,17 @@ export function OrcidCard({
             <div className="mt-0.5 text-xs text-ink/55">
               {available
                 ? "For researchers: companies see your verified ORCID iD and your count of public works. We read only your public record and keep no token."
-                : "ORCID verification is not switched on for this deployment yet."}
+                : DEMO
+                  ? DEMO_VERIFY_TEXT
+                  : "ORCID verification is not switched on for this deployment yet."}
             </div>
           </div>
           {available ? (
             <a className="btn" href={connectHref}>
               Connect ORCID
             </a>
+          ) : DEMO ? (
+            <DemoVerifyButton kind="orcid" address={address} />
           ) : (
             <button className="btn" disabled>
               Connect ORCID

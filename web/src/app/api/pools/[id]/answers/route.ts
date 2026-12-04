@@ -3,6 +3,8 @@ import type { Address, Hex } from "viem";
 import { handle, HttpError, parsePoolId, readPool, readStake, requireSignature } from "@/server/chain";
 import { db } from "@/server/store";
 import type { Choice } from "@/lib/signing";
+import { accessOf } from "@/lib/access";
+import { accessError } from "@/server/access";
 
 type AnswersPayload = { answers: Record<string, { choice: Choice; activeMs: number }> };
 
@@ -21,6 +23,8 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/answer
     await requireSignature({ action: "submit-answers", poolId: id, payload, ts, account, signature });
     const [pool, stake, meta] = await Promise.all([readPool(poolId), readStake(poolId, account), db.getMeta(id)]);
     if (!meta) throw new HttpError(404, "No tasks in this pool");
+    const denied = await accessError(accessOf(meta.listing), account);
+    if (denied) throw new HttpError(403, denied);
     if (stake === 0n) throw new HttpError(403, "Stake in the pool first");
     if (BigInt(Math.floor(Date.now() / 1000)) >= pool.endTime || pool.closed) throw new HttpError(409, "Pool has ended");
 

@@ -3,6 +3,7 @@
 import { createPublicClient, createWalletClient, http, numberToHex, type Address, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { avalancheFuji } from "viem/chains";
+import { actionMessage } from "./signing";
 
 /**
  * Demo mode (the separate demo deployment only, NEXT_PUBLIC_DEMO_MODE=1).
@@ -115,6 +116,26 @@ export const demoProvider = {
     listeners.get(event)?.delete(listener);
   },
 };
+
+const DEMO_PROFILE = {
+  name: "Demo Expert",
+  headline: "Trying Kalibra on the demo site",
+  expertise: ["Solidity", "Machine learning", "Medicine"],
+};
+
+/** Gives the demo expert a ready profile, so a visitor can join a project without typing anything. */
+export async function ensureDemoProfile() {
+  const expert = privateKeyToAccount(load().expert);
+  const got = await fetch(`/api/experts/${expert.address}/profile`).then((r) => r.json());
+  if (got.profile) return;
+  const ts = Date.now();
+  const signature = await expert.signMessage({ message: actionMessage("save-profile", "0", DEMO_PROFILE, ts) });
+  await fetch(`/api/experts/${expert.address}/profile`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ account: expert.address, ts, signature, payload: DEMO_PROFILE }),
+  });
+}
 
 /** Ask the demo faucet to top up both wallets with gas and Demo USDC. */
 export async function fundDemoWallets(): Promise<{ funded: string[] }> {

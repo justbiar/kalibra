@@ -3,6 +3,7 @@ import { isAddress, type Address, type Hex } from "viem";
 import { handle, HttpError, parsePoolId, readPool, readStake, requireSignature } from "@/server/chain";
 import { db, type Listing, type PoolMeta } from "@/server/store";
 import { honeypotCommitment, type Choice } from "@/lib/signing";
+import { isAccess } from "@/lib/access";
 
 const MAX_TASKS = 200;
 const MAX_FIELD = 8_000;
@@ -74,12 +75,16 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/tasks"
       if (typeof v !== "string" || v.length > max || (required && v.trim().length === 0)) throw new HttpError(400, `Bad listing ${name}`);
       return v.trim();
     };
+    const bad = (name: string): never => {
+      throw new HttpError(400, `Bad listing ${name}`);
+    };
     const listing: Listing = {
       title: str(l?.title, 120, "title"),
       description: str(l?.description, 4000, "description"),
       category: str(l?.category, 60, "category"),
       requirements: str(l?.requirements, 2000, "requirements", false),
       companyName: str(l?.companyName, 80, "company name"),
+      access: l?.access === undefined ? "open" : isAccess(l.access) ? l.access : bad("access"),
     };
     if (!/^\d+$/.test(payload.ratePerTask) || BigInt(payload.ratePerTask) === 0n) throw new HttpError(400, "Bad ratePerTask");
 
