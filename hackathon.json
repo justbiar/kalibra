@@ -32,6 +32,22 @@
       "address": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
       "deployTx": "0xe5e80b2de65dd8c7a229796095c1b64dba16a1c84d722285783294bc927bc5f6",
       "verified": true
+    },
+    {
+      "name": "KalibraPool (demo site)",
+      "role": "Same KalibraPool code with a 120 s challenge window, used only by the no-wallet demo site",
+      "chainId": 43113,
+      "address": "0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340",
+      "deployTx": "0x56d80641c5692ac3130e5b45a6bc6f4099ffb06a6da9a6a5ac0ad0ccb1de405c",
+      "verified": true
+    },
+    {
+      "name": "MockUSDC (Demo USDC)",
+      "role": "Open-mint test token used only by the demo site so visitors need no test USDC",
+      "chainId": 43113,
+      "address": "0x9e1eB567330949E8AA709309fbCc67e5e405560A",
+      "deployTx": "0x05cd73d30d37aa291f57b96666e606e3e3135b929c1fca03371aea89ddbe376c",
+      "verified": true
     }
   ],
   "demoTransactions": [
@@ -39,8 +55,30 @@
       "what": "Company opens a labeling project from the live site and locks 10 USDC in escrow (createPool)",
       "chainId": 43113,
       "txHash": "0x16a3605e70560f7b4bb08bafaf1c02a3254f64bde5f675e108ba7a4d1983fa73"
+    },
+    {
+      "what": "Demo site: company locks 20 Demo USDC in a new labeling project (createPool)",
+      "chainId": 43113,
+      "txHash": "0x5c8cdcf10a98650d288b092ba5183ce60b74f2d946c7c9d558e1fe2f64e81c0f"
+    },
+    {
+      "what": "Demo site: expert stakes 2 Demo USDC to join the project (stake)",
+      "chainId": 43113,
+      "txHash": "0x59da47ade9832f2576522a40a0c90484182698b35ceae36b35ae5cc504307135"
+    },
+    {
+      "what": "Demo site: operator posts the epoch 1 payout Merkle root after the company settles (postRoot)",
+      "chainId": 43113,
+      "txHash": "0xb46ce374a1ab86b549d9fbddc301b8599cf3034d7f7e2bf86f74dacfb52a97de"
+    },
+    {
+      "what": "Demo site: expert claims 5 Demo USDC with a Merkle proof after the challenge window (claim)",
+      "chainId": 43113,
+      "txHash": "0xb6c7f2b4e450ac3f6e34357a34019d61a321bbcc40f028c24a68efc3e4ae37a0"
     }
   ],
-  "mocked": [],
+  "mocked": [
+    "Demo USDC on the demo site (https://kalibra-demo.selfbiar.workers.dev): an open-mint MockUSDC stands in for Circle USDC so visitors can try the flow without test USDC. The main site uses Circle USDC."
+  ],
   "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Anthropic Claude (claude-opus-5-5) drafts task sets; both only draft, a human reviews and funds."
 }

@@ -13,13 +13,14 @@
 | **Short description** | Experts who label data for AI labs (on Scale, Outlier, Mercor and similar) get paid late and opaquely, and lose accounts without explanation; the labs fight bots and low-effort answers. Kalibra puts each project's budget in a USDC escrow on Avalanche, makes experts stake to join and slashes them when they fail hidden check tasks, and pays out through cumulative Merkle claims with a company veto window. Payment is guaranteed by the contract, quality is backed by stake, and every payout can be recomputed from published leaf lists. |
 | **Repository** | https://github.com/justbiar/kalibra |
 | **Live demo** | https://kalibra.selfbiar.workers.dev (Next.js on Cloudflare Workers, talks to KalibraPool on Fuji) |
+| **Demo site** | https://kalibra-demo.selfbiar.workers.dev (no wallet needed: two throwaway browser wallets, gas and Demo USDC from a faucet, real Fuji transactions) |
 | **Demo video** | Not recorded yet; the link is added here before submission |
 | **Pitch deck** | N/A: the demo video and this README carry the pitch |
 | **Network** | Avalanche Fuji (43113) |
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity, Foundry, OpenZeppelin, Next.js 16, wagmi, viem, Cloudflare Workers + D1, OpenZeppelin merkle-tree, MCP |
 | **Team** | Biar (solo), see [Team](#14-team) |
-| **Status** | Partially working: contract live and verified on Fuji, live frontend and API; the full flow passes an end-to-end script on a local chain, demo transactions on Fuji are not recorded yet |
+| **Status** | Partially working: contract live and verified on Fuji, live frontend and API; the full flow (fund, stake, answer, settle, claim) is recorded on Fuji through the demo deployment, which uses Demo USDC |
 
 ## 2. Event partner technologies
 
@@ -47,12 +48,18 @@
 |---|---|---|---|---|
 | Avalanche Fuji (43113) | KalibraPool: USDC escrow, expert stakes and slashing, cumulative Merkle claims with veto window | `0x260366133dE7c49e5f93d234a76615Daa0ecc4e1` | [Snowtrace](https://testnet.snowtrace.io/address/0x260366133dE7c49e5f93d234a76615Daa0ecc4e1) · [deploy tx](https://testnet.snowtrace.io/tx/0xe5e80b2de65dd8c7a229796095c1b64dba16a1c84d722285783294bc927bc5f6) | Yes |
 | Avalanche Fuji (43113) | USDC (Circle test token, not ours): every payment, stake and payout | `0x5425890298aed601595a70AB815c96711a31Bc65` | [Snowtrace](https://testnet.snowtrace.io/address/0x5425890298aed601595a70AB815c96711a31Bc65) | Circle |
+| Avalanche Fuji (43113) | KalibraPool for the demo site only (same code, 120 s challenge window) | `0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340` | [Snowtrace](https://testnet.snowtrace.io/address/0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340) · [deploy tx](https://testnet.snowtrace.io/tx/0x56d80641c5692ac3130e5b45a6bc6f4099ffb06a6da9a6a5ac0ad0ccb1de405c) | Yes |
+| Avalanche Fuji (43113) | Demo USDC (`MockUSDC`, open mint, 6 decimals) for the demo site only; mocked, see section 13 | `0x9e1eB567330949E8AA709309fbCc67e5e405560A` | [Snowtrace](https://testnet.snowtrace.io/address/0x9e1eB567330949E8AA709309fbCc67e5e405560A) · [deploy tx](https://testnet.snowtrace.io/tx/0x05cd73d30d37aa291f57b96666e606e3e3135b929c1fca03371aea89ddbe376c) | Yes |
 
 ### 3.2 Transactions the demo shows
 
 | What happens | Network | Explorer link |
 |---|---|---|
 | Company opens the "Biyoloji AI Yanıt Karşılaştırması" project from the live site: 10 USDC locked in escrow (9.75 USDC budget after the 2.5% fee), 2 USDC minimum stake | Avalanche Fuji (43113) | [createPool](https://testnet.snowtrace.io/tx/0x16a3605e70560f7b4bb08bafaf1c02a3254f64bde5f675e108ba7a4d1983fa73) |
+| Demo site: a company opens "Rank model answers on Solidity security" and locks 20 Demo USDC (19.5 after the fee) | Avalanche Fuji (43113) | [createPool](https://testnet.snowtrace.io/tx/0x5c8cdcf10a98650d288b092ba5183ce60b74f2d946c7c9d558e1fe2f64e81c0f) |
+| Demo site: an expert stakes 2 Demo USDC to join | Avalanche Fuji (43113) | [stake](https://testnet.snowtrace.io/tx/0x59da47ade9832f2576522a40a0c90484182698b35ceae36b35ae5cc504307135) |
+| Demo site: the company settles; the operator posts the epoch 1 Merkle root (5 answers paid, 5 Demo USDC) | Avalanche Fuji (43113) | [postRoot](https://testnet.snowtrace.io/tx/0xb46ce374a1ab86b549d9fbddc301b8599cf3034d7f7e2bf86f74dacfb52a97de) |
+| Demo site: after the 120 s challenge window the expert claims 5 Demo USDC with a Merkle proof | Avalanche Fuji (43113) | [claim](https://testnet.snowtrace.io/tx/0xb6c7f2b4e450ac3f6e34357a34019d61a321bbcc40f028c24a68efc3e4ae37a0) |
 
 ### 3.3 Own Avalanche L1
 
@@ -103,7 +110,9 @@ Kalibra replaces both trusts with a contract on Avalanche.
 
 Live: https://kalibra.selfbiar.workers.dev. Key screens: the landing page with live pool stats read from the contract; Explore (open projects); the apply drawer (connect, profile, stake); the task workspace (A/B choice with keyboard shortcuts, answer history, claim); Earnings; and Post a project (with Kalibra AI or manually, browser redaction, review and fund).
 
-**How to try it:**
+**Fastest way, no wallet:** open https://kalibra-demo.selfbiar.workers.dev and press **Enter demo**. The browser gets two throwaway wallets (a company and an expert, kept in localStorage), and a faucet sends each a little Fuji AVAX for gas and 200 Demo USDC. A bar at the bottom switches between the two roles. Every step below then runs as real Fuji transactions against the demo KalibraPool, without a wallet extension.
+
+**How to try it with your own wallet (main site):**
 
 1. Add Avalanche Fuji to your wallet. Get test AVAX from the [Avalanche faucet](https://build.avax.network/console/primary-network/faucet) and test USDC from [Circle's faucet](https://faucet.circle.com) (pick Avalanche Fuji).
 2. As a company: open **Post a project**, pick **With Kalibra AI**, describe what you want labeled, answer its questions, then review the draft and fund it (approve, then create the pool). Or fill the form manually and paste an API key into a task to see it turn into `[REDACTED]`.
@@ -214,6 +223,7 @@ cd ../web
 pnpm install
 pnpm dev            # http://localhost:3000
 pnpm run deploy     # Cloudflare Workers; set secrets with: npx wrangler secret put <NAME>
+pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool and Demo USDC)
 ```
 
 **Environment variables:** variable names and what they are for. Values stay in your own `.env`, which is never committed.
@@ -229,6 +239,7 @@ pnpm run deploy     # Cloudflare Workers; set secrets with: npx wrangler secret 
 | `OPENROUTER_API_KEY` | No | Kalibra AI assistant through OpenRouter |
 | `DEEPSEEK_API_KEY` | No | Kalibra AI assistant through DeepSeek's own API (alternative) |
 | `ANTHROPIC_API_KEY` | No | Claude task generator |
+| `NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_DEMO_URL` | No | `1` builds the demo site (burner wallets, faucet); the URL makes the main site link to it |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | No | GitHub OAuth App for profile verification; callback URL `https://<your-site>/api/github/callback` |
 
 **Tests:** `cd contracts && forge test` runs 30 tests: every function that moves funds, their failure paths, access control, and two fuzz tests for solvency and claim ownership. `web/scripts/e2e.ts` runs the backend and contract flow on a local anvil chain (upload, stake, answer, settle with a slash, challenge window, claim, veto); its header explains the setup.
@@ -259,19 +270,20 @@ pnpm run deploy     # Cloudflare Workers; set secrets with: npx wrangler secret 
 | Feature | Status | Notes |
 |---|---|---|
 | KalibraPool on Fuji (escrow, stake, slash, Merkle claim, veto, close) | ✅ Working | Deployed and verified; 30 Foundry tests |
-| Live web app with wallet flows | ✅ Working | All pages live; wallet flows tested end to end on a local chain, not yet recorded on Fuji |
+| Live web app with wallet flows | ✅ Working | All pages live; the full flow is recorded on Fuji through the demo site (section 3.2) |
 | Settlement (grading, slashing, root posting, vetoed epochs) | ✅ Working | Covered by the e2e script |
 | Browser redaction of secrets and personal data | ✅ Working | Regex rules plus an entropy pass, before upload |
 | Kalibra AI project assistant | ✅ Working | Live through OpenRouter |
 | Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
 | MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
-| Demo transactions on Fuji | ❌ Not started | Needs test USDC in two wallets; added to section 3.2 when done |
+| Demo transactions on Fuji | 🟡 Partial | Full flow recorded on the demo deployment with Demo USDC; on the main site only `createPool` with Circle USDC so far |
+| Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, tested end to end |
 | GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |
 | Further expert identity (ORCID, zkTLS for degrees and employers) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |
 
-Nothing in the product is mocked. `MockUSDC.sol` exists only for tests and local runs; the live app uses Circle's USDC.
+The main site mocks nothing: it uses Circle's USDC. The demo site (https://kalibra-demo.selfbiar.workers.dev) is the one mocked part: it uses Demo USDC, a `MockUSDC` with open mint, so visitors can try the product without test USDC; its pool contract is the same KalibraPool code. Its burner wallets are real Fuji accounts whose keys live in the visitor's browser.
 
 **Known limitations:** grading runs off-chain, so the operator is trusted within the limits in section 8.1; apart from an optional GitHub account, expert skills are self-declared; check tasks and active time are the only quality signals; one operator wallet settles every pool.
 
