@@ -5,7 +5,14 @@ import { keccak256, toHex } from "viem";
 
 export type Choice = "A" | "B";
 
-export type SignedAction = "upload-tasks" | "submit-answers" | "settle" | "save-profile" | "generate-tasks";
+export type SignedAction =
+  | "upload-tasks"
+  | "submit-answers"
+  | "settle"
+  | "save-profile"
+  | "generate-tasks"
+  | "link-github"
+  | "unlink-github";
 
 export const SIGNATURE_TTL_MS = 10 * 60 * 1000;
 

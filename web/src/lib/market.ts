@@ -59,12 +59,32 @@ export function usePoolList() {
   });
 }
 
+export type GithubLink = {
+  login: string;
+  id: number;
+  name: string | null;
+  avatarUrl: string;
+  profileUrl: string;
+  accountCreatedAt: string;
+  publicRepos: number;
+  followers: number;
+  verifiedAt: number;
+};
+type ProfileRes = { profile: Profile | null; github: GithubLink | null; githubAvailable: boolean };
+
+const profileQuery = (address?: string) => ({
+  queryKey: ["profile", address?.toLowerCase()],
+  queryFn: () => getJson<ProfileRes>(`/api/experts/${address}/profile`),
+  enabled: Boolean(address),
+});
+
 export function useProfile(address?: string) {
-  return useQuery({
-    queryKey: ["profile", address?.toLowerCase()],
-    queryFn: () => getJson<{ profile: Profile | null }>(`/api/experts/${address}/profile`).then((r) => r.profile),
-    enabled: Boolean(address),
-  });
+  return useQuery({ ...profileQuery(address), select: (r: ProfileRes) => r.profile });
+}
+
+/** The expert's verified GitHub account (same request as the profile). */
+export function useGithubLink(address?: string) {
+  return useQuery({ ...profileQuery(address), select: (r: ProfileRes) => ({ link: r.github, available: r.githubAvailable }) });
 }
 
 export function useStake(poolId: string) {

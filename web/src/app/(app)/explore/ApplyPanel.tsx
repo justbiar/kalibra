@@ -8,7 +8,7 @@ import { erc20Abi, kalibraPoolAbi } from "@/lib/abi";
 import { EXPLORER, POOL_ADDRESS, USDC_ADDRESS } from "@/lib/wagmi";
 import { useUsdc } from "@/lib/hooks";
 import { useNow } from "@/lib/useNow";
-import { poolStatus, stakeAmount, timeLeft, usd, useProfile, useStake, type PoolSummary } from "@/lib/market";
+import { poolStatus, stakeAmount, timeLeft, usd, useGithubLink, useProfile, useStake, type PoolSummary } from "@/lib/market";
 import { Badge, Progress } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { TxButton } from "@/components/TxButton";
@@ -19,6 +19,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
   const connectors = useConnectors();
   const { connect, isPending: connecting } = useConnect();
   const profile = useProfile(address);
+  const github = useGithubLink(address);
   const stake = useStake(p.id);
   const usdc = useUsdc();
   const now = useNow();
@@ -38,7 +39,9 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
     {
       done: Boolean(profile.data),
       title: "Expert profile",
-      text: profile.data ? `${profile.data.name} · ${profile.data.headline}` : "Name, headline and skills. Reused for every project.",
+      text: profile.data
+        ? `${profile.data.name} · ${github.data?.link ? `GitHub @${github.data.link.login} verified` : profile.data.headline}`
+        : "Name, headline and skills. Reused for every project.",
     },
     { done: staked, title: `Stake ${usd(amount)} USDC`, text: "Refunded when the project ends, unless you fail hidden quality checks." },
   ];
