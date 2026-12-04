@@ -79,7 +79,7 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
   const status = poolStatus(p, now);
   const budget = BigInt(p.budget);
   const claimed = BigInt(p.claimed);
-  const canClose = !p.closed && now > 0n && now >= BigInt(p.endTime + p.challengeWindow);
+  const canClose = !p.closed && now > 0n && now >= BigInt(p.closesAt);
   const draft = !p.listing ? loadDraft(p.id) : null;
 
   async function settle() {
@@ -165,10 +165,10 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
             Settle answers and post payout
           </button>
         )}
-        {p.hasPendingRoot && (
+        {p.hasPendingRoot && p.vetoes < 2 && (
           <TxButton
             variant="btn-dark"
-            label="Veto pending payout"
+            label={`Veto pending payout (${2 - p.vetoes} left)`}
             request={() => ({ address: POOL_ADDRESS as `0x${string}`, abi: kalibraPoolAbi, functionName: "vetoRoot", args: [BigInt(p.id)] })}
             onConfirmed={onChange}
           />

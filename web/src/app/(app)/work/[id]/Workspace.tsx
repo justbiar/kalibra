@@ -10,7 +10,7 @@ import { getJson, useSignedPost } from "@/lib/api";
 import { useActiveTime } from "@/lib/useActiveTime";
 import { useNow } from "@/lib/useNow";
 import { poolStatus, timeLeft, usd, usePoolList, type PayoutRes, type TasksRes } from "@/lib/market";
-import type { Choice } from "@/lib/signing";
+import { answersTree, type Choice } from "@/lib/signing";
 import { Badge, Empty, Progress, StatCard } from "@/components/ui";
 import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
@@ -122,8 +122,10 @@ export function Workspace({ id }: { id: string }) {
     setSubmitting(true);
     setMsg("Sign your answers in the wallet. Signing is free and sends no transaction.");
     try {
-      const r = await signedPost<{ accepted: number }>(`/api/pools/${id}/answers`, "submit-answers", id, { answers: draft });
-      setMsg(`${r.accepted} answer(s) submitted. They are paid when the company settles the next epoch.`);
+      // The wallet signs the root of the batch; the contract can check that signature if a honeypot answer is wrong.
+      const answersRoot = answersTree(draft).root;
+      const r = await signedPost<{ accepted: number }>(`/api/pools/${id}/answers`, "submit-answers", id, { answersRoot }, { answers: draft });
+      setMsg(`${r.accepted} answer(s) submitted. They are paid in the next settlement, which you or the company can trigger.`);
       setDraft({});
       refresh();
     } catch (e) {
@@ -199,18 +201,18 @@ export function Workspace({ id }: { id: string }) {
               {draftCount > 0
                 ? "Submit your answers to have them counted in the next payout."
                 : open
-                  ? "Your answers are in. Earnings show up here once the company settles an epoch."
+                  ? "Your answers are in. Earnings show up here once the project settles an epoch."
                   : "Earnings from settled epochs stay claimable below."}
             </Empty>
           )}
 
-          {DEMO && pool && pool.company.toLowerCase() !== address?.toLowerCase() && Object.values(data.answers).some((a) => a.epoch === undefined) && (
+          {data.staked && pool && pool.company.toLowerCase() !== address?.toLowerCase() && Object.values(data.answers).some((a) => a.epoch === undefined) && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-flame/30 bg-flame/5 p-4 text-sm">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">Demo: settle this sample project yourself</div>
+                <div className="font-semibold">{DEMO ? "Demo: settle this sample project yourself" : "Settle your answers"}</div>
                 <div className="text-xs text-ink/60">
-                  On the demo site anyone may settle the sample projects. The operator grades your answers and posts the payout root; you
-                  claim after the {Math.round(pool.challengeWindow / 60) || 1} min veto window.
+                  Any expert in the project can trigger settlement, so your pay never waits on the company. The operator grades the answers
+                  and posts the payout root; you claim after the {Math.round(pool.challengeWindow / 60) || 1} min veto window.
                 </div>
               </div>
               <button
@@ -231,7 +233,7 @@ export function Workspace({ id }: { id: string }) {
                   }
                 }}
               >
-                {submitting ? "Settling…" : "Settle now (demo)"}
+                {submitting ? "Settling…" : "Settle now"}
               </button>
             </div>
           )}

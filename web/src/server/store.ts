@@ -117,7 +117,16 @@ export type PoolMeta = {
   createdAt: number;
 };
 
-export type Answer = { choice: Choice; activeMs: number; at: number; epoch?: number; paid?: boolean; reason?: string };
+export type Answer = {
+  choice: Choice;
+  activeMs: number;
+  at: number;
+  epoch?: number;
+  paid?: boolean;
+  reason?: string;
+  /** The signed batch this answer came in: root, signature time and signature, and this answer's proof. */
+  signed?: { root: `0x${string}`; ts: number; signature: `0x${string}`; proof: `0x${string}`[] };
+};
 
 export type Epoch = {
   n: number;
@@ -130,11 +139,14 @@ export type Epoch = {
   vetoed?: boolean;
 };
 
+// Pool data is keyed by the KalibraPool address too: pool ids restart at 1 on a new contract deployment,
+// and the old contract's records stay readable under their own prefix.
+const P = `pool:${(process.env.NEXT_PUBLIC_POOL_ADDRESS || "").toLowerCase()}`;
 const k = {
-  meta: (id: string) => `pool:${id}:meta`,
-  experts: (id: string) => `pool:${id}:experts`,
-  answers: (id: string, a: string) => `pool:${id}:ans:${a.toLowerCase()}`,
-  epochs: (id: string) => `pool:${id}:epochs`,
+  meta: (id: string) => `${P}:${id}:meta`,
+  experts: (id: string) => `${P}:${id}:experts`,
+  answers: (id: string, a: string) => `${P}:${id}:ans:${a.toLowerCase()}`,
+  epochs: (id: string) => `${P}:${id}:epochs`,
   profile: (a: string) => `expert:${a.toLowerCase()}:profile`,
 };
 

@@ -27,7 +27,7 @@ function project(p: PoolSummary, now: number) {
     title: p.listing?.title ?? `Pool #${p.id}`,
     company: p.listing?.companyName ?? null,
     category: p.listing?.category ?? null,
-    status: p.closed ? "closed" : open ? "open" : now < p.endTime + p.challengeWindow ? "final review" : "ended",
+    status: p.closed ? "closed" : open ? "open" : now < p.closesAt ? "final review" : "ended",
     pay_per_answer_usdc: usd(p.ratePerTask),
     budget_left_usdc: usd(p.budget),
     claimed_usdc: usd(p.claimed),

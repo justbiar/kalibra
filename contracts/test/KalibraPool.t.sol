@@ -16,18 +16,29 @@ contract KalibraPoolTest is Test {
     address treasury = makeAddr("treasury");
     address company = makeAddr("company");
     address alice = makeAddr("alice");
-    address bob = makeAddr("bob");
+    address bob;
+    uint256 bobKey;
     address mallory = makeAddr("mallory");
 
     uint16 constant FEE = 250; // 2.5%
     uint256 constant DEPOSIT = 1_000e6;
     uint256 constant BUDGET = DEPOSIT - (DEPOSIT * FEE) / 10_000; // 975e6
     uint256 constant MIN_STAKE = 10e6;
+    bytes32 constant ANSWERS_DIGEST_FIXTURE = 0x99da68528c13fc32a01e2754bdd978840c15781c89902bfc23f6ea66bae045f7;
     uint64 constant WINDOW = 120;
     uint64 endTime;
     uint256 pid;
 
+    // Honeypots: task "t1" gold A (1), task "t2" gold B (2), each leaf with its own salt.
+    bytes32 constant T1 = keccak256("t1");
+    bytes32 constant T2 = keccak256("t2");
+    bytes32 constant S1 = keccak256("salt1");
+    bytes32 constant S2 = keccak256("salt2");
+    bytes32 honeypotRoot;
+
     function setUp() public {
+        (bob, bobKey) = makeAddrAndKey("bob");
+        honeypotRoot = _hashPair(_gold(T1, 1, S1), _gold(T2, 2, S2));
         usdc = new MockUSDC();
         pool = new KalibraPool(IERC20(address(usdc)), admin, operator, treasury, FEE);
         endTime = uint64(block.timestamp + 1 days);
@@ -43,7 +54,7 @@ contract KalibraPoolTest is Test {
         }
 
         vm.prank(company);
-        pid = pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, keccak256("honeypots"), "ipfs://meta");
+        pid = pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, honeypotRoot, "ipfs://meta");
 
         vm.prank(alice);
         pool.stake(pid, MIN_STAKE);
@@ -55,6 +66,32 @@ contract KalibraPoolTest is Test {
 
     function _hashPair(bytes32 a, bytes32 b) internal pure returns (bytes32) {
         return a < b ? keccak256(abi.encode(a, b)) : keccak256(abi.encode(b, a));
+    }
+
+    function _gold(bytes32 task, uint8 choice, bytes32 salt) internal pure returns (bytes32) {
+        return keccak256(bytes.concat(keccak256(abi.encode(task, choice, salt))));
+    }
+
+    function _ans(bytes32 task, uint8 choice) internal pure returns (bytes32) {
+        return keccak256(bytes.concat(keccak256(abi.encode(task, choice))));
+    }
+
+    /// Proof that `who` (signing with `key`) answered t1 with `c1` and t2 with `c2`, checked against gold t1.
+    function _proof(uint256 key, uint8 c1, uint8 c2) internal view returns (KalibraPool.HoneypotProof memory h) {
+        bytes32 a1 = _ans(T1, c1);
+        bytes32 a2 = _ans(T2, c2);
+        h.taskKey = T1;
+        h.goldChoice = 1;
+        h.goldSalt = S1;
+        h.goldProof = new bytes32[](1);
+        h.goldProof[0] = _gold(T2, 2, S2);
+        h.answersRoot = _hashPair(a1, a2);
+        h.signedAt = 1_796_400_000_000;
+        (uint8 v, bytes32 r, bytes32 sg) = vm.sign(key, pool.answersDigest(pid, h.answersRoot, h.signedAt));
+        h.signature = abi.encodePacked(r, sg, v);
+        h.expertChoice = c1;
+        h.answerProof = new bytes32[](1);
+        h.answerProof[0] = a2;
     }
 
     function _tree(uint256 aliceAmt, uint256 bobAmt)
@@ -95,11 +132,17 @@ contract KalibraPoolTest is Test {
     function test_createPool_revertsOnBadParams() public {
         vm.startPrank(company);
         vm.expectRevert(KalibraPool.InvalidParams.selector);
-        pool.createPool(0, MIN_STAKE, endTime, WINDOW, bytes32(0), "");
+        pool.createPool(0, MIN_STAKE, endTime, WINDOW, honeypotRoot, "");
         vm.expectRevert(KalibraPool.InvalidParams.selector);
-        pool.createPool(DEPOSIT, MIN_STAKE, uint64(block.timestamp), WINDOW, bytes32(0), "");
+        pool.createPool(DEPOSIT, MIN_STAKE, uint64(block.timestamp), WINDOW, honeypotRoot, "");
         vm.expectRevert(KalibraPool.InvalidParams.selector);
-        pool.createPool(DEPOSIT, MIN_STAKE, endTime, 1, bytes32(0), "");
+        pool.createPool(DEPOSIT, MIN_STAKE, endTime, 1, honeypotRoot, "");
+        // no stake requirement: slashing would cost nothing
+        vm.expectRevert(KalibraPool.InvalidParams.selector);
+        pool.createPool(DEPOSIT, 0, endTime, WINDOW, honeypotRoot, "");
+        // no honeypot commitment: nothing to slash against
+        vm.expectRevert(KalibraPool.InvalidParams.selector);
+        pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, bytes32(0), "");
         vm.stopPrank();
     }
 
@@ -108,7 +151,7 @@ contract KalibraPoolTest is Test {
         usdc.mint(poor, DEPOSIT);
         vm.prank(poor);
         vm.expectRevert();
-        pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, bytes32(0), "");
+        pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, honeypotRoot, "");
     }
 
     // ---------------- top up ----------------
@@ -292,6 +335,39 @@ contract KalibraPoolTest is Test {
         pool.vetoRoot(pid);
     }
 
+    function test_veto_limitedAndExtendsDeadline() public {
+        (bytes32 root,,) = _tree(30e6, 20e6);
+        // Company vetoes at the last moment, twice.
+        for (uint256 i; i < 2; i++) {
+            vm.warp(endTime + WINDOW - 1);
+            if (i == 1) vm.warp(pool.getPool(pid).closesAt - WINDOW - 1);
+            vm.prank(operator);
+            pool.postRoot(pid, root, 50e6);
+            vm.prank(company);
+            pool.vetoRoot(pid);
+            // The operator still has a full window to repost, and the reposted root its own window.
+            assertEq(pool.getPool(pid).closesAt, uint64(block.timestamp) + 2 * WINDOW);
+        }
+        vm.prank(company);
+        vm.expectRevert(KalibraPool.PoolNotEnded.selector);
+        pool.closePool(pid);
+
+        // Third root cannot be vetoed: experts get paid.
+        vm.warp(block.timestamp + WINDOW - 1);
+        vm.prank(operator);
+        pool.postRoot(pid, root, 50e6);
+        vm.prank(company);
+        vm.expectRevert(KalibraPool.VetoLimitReached.selector);
+        pool.vetoRoot(pid);
+
+        vm.warp(pool.getPool(pid).closesAt);
+        uint256 c0 = usdc.balanceOf(company);
+        vm.prank(company);
+        pool.closePool(pid);
+        assertEq(pool.getPool(pid).root, root);
+        assertEq(usdc.balanceOf(company), c0 + BUDGET - 50e6, "vetoes never return assigned earnings");
+    }
+
     function test_veto_withoutPendingReverts() public {
         vm.prank(company);
         vm.expectRevert(KalibraPool.NoPendingRoot.selector);
@@ -300,11 +376,14 @@ contract KalibraPoolTest is Test {
 
     // ---------------- slash ----------------
 
-    function test_slash_movesStakeToBudget() public {
-        vm.prank(operator);
-        pool.slash(pid, bob, MIN_STAKE, "honeypot");
+    function test_slash_byProofMovesStakeToBudget() public {
+        // bob answered t1 with B, gold is A. Anyone can submit the proof.
+        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
+        vm.prank(mallory);
+        pool.slash(pid, bob, h);
         assertEq(pool.stakeOf(pid, bob), 0);
         assertEq(pool.getPool(pid).budget, BUDGET + MIN_STAKE);
+        assertTrue(pool.slashedFor(pid, bob, T1));
 
         vm.warp(endTime + WINDOW);
         vm.prank(bob);
@@ -312,21 +391,61 @@ contract KalibraPoolTest is Test {
         pool.withdrawStake(pid);
     }
 
-    function test_slash_onlyOperatorAndBounded() public {
-        vm.prank(mallory);
-        vm.expectRevert();
-        pool.slash(pid, bob, 1, "x");
+    function test_slash_correctAnswerReverts() public {
+        KalibraPool.HoneypotProof memory h = _proof(bobKey, 1, 2);
+        vm.expectRevert(KalibraPool.AnswerWasCorrect.selector);
+        pool.slash(pid, bob, h);
+    }
 
-        vm.prank(operator);
-        vm.expectRevert(KalibraPool.SlashTooHigh.selector);
-        pool.slash(pid, bob, MIN_STAKE + 1, "x");
+    function test_slash_needsTheExpertsOwnSignature() public {
+        (, uint256 otherKey) = makeAddrAndKey("other");
+        KalibraPool.HoneypotProof memory h = _proof(otherKey, 2, 2);
+        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
+        pool.slash(pid, bob, h);
+
+        // A signature for another pool does not count either.
+        h = _proof(bobKey, 2, 2);
+        vm.prank(company);
+        uint256 other = pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, honeypotRoot, "");
+        vm.prank(bob);
+        pool.stake(other, MIN_STAKE);
+        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
+        pool.slash(other, bob, h);
+    }
+
+    function test_slash_badProofsRevert() public {
+        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
+        h.goldChoice = 2; // claim the gold was B: not what the company committed
+        vm.expectRevert(KalibraPool.BadHoneypotProof.selector);
+        pool.slash(pid, bob, h);
+
+        h = _proof(bobKey, 2, 2);
+        h.expertChoice = 1; // claim bob answered A: not in his signed batch
+        vm.expectRevert(KalibraPool.BadAnswerProof.selector);
+        pool.slash(pid, bob, h);
+    }
+
+    function test_slash_oncePerHoneypotAndBoundedByMinStake() public {
+        vm.prank(bob);
+        pool.stake(pid, 50e6);
+        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
+        pool.slash(pid, bob, h);
+        assertEq(pool.stakeOf(pid, bob), 50e6, "one honeypot costs minStake");
+        vm.expectRevert(KalibraPool.AlreadySlashed.selector);
+        pool.slash(pid, bob, h);
     }
 
     function test_slash_afterStakesUnlockReverts() public {
+        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
         vm.warp(endTime + WINDOW);
-        vm.prank(operator);
         vm.expectRevert(KalibraPool.PoolEnded.selector);
-        pool.slash(pid, bob, 1, "x");
+        pool.slash(pid, bob, h);
+    }
+
+    /// The digest must match what viem's signMessage hashes for the string web/src/lib/signing.ts builds.
+    /// Expected value printed by web/scripts/answers-digest.mjs for the same inputs.
+    function test_answersDigest_matchesWebClient() public view {
+        assertEq(pool.answersDigest(7, keccak256("root"), 1_796_400_000_000), ANSWERS_DIGEST_FIXTURE);
     }
 
     // ---------------- close ----------------
@@ -407,16 +526,12 @@ contract KalibraPoolTest is Test {
     // ---------------- fuzz ----------------
 
     /// Total paid out never exceeds the root total, and the pool always holds enough for stakes + unclaimed.
-    function testFuzz_solvency(uint96 a1, uint96 b1, uint96 a2Extra, uint96 slashAmt) public {
+    function testFuzz_solvency(uint96 a1, uint96 b1, uint96 a2Extra, bool slashBob) public {
         a1 = uint96(bound(a1, 1, 400e6));
         b1 = uint96(bound(b1, 1, 400e6));
         a2Extra = uint96(bound(a2Extra, 0, 100e6));
-        slashAmt = uint96(bound(slashAmt, 0, MIN_STAKE));
 
-        if (slashAmt > 0) {
-            vm.prank(operator);
-            pool.slash(pid, bob, slashAmt, "fuzz");
-        }
+        if (slashBob) pool.slash(pid, bob, _proof(bobKey, 2, 2));
 
         (bytes32[] memory ap,) = _postAndFinalize(a1, b1);
         vm.prank(alice);

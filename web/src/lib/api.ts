@@ -10,14 +10,14 @@ export function useSignedPost() {
   const { signMessageAsync } = useSignMessage();
 
   return useCallback(
-    async <T = unknown>(path: string, action: SignedAction, poolId: string, payload: unknown): Promise<T> => {
+    async <T = unknown>(path: string, action: SignedAction, poolId: string, payload: unknown, extra?: object): Promise<T> => {
       if (!address) throw new Error("Connect your wallet first");
       const ts = Date.now();
       const signature = await signMessageAsync({ message: actionMessage(action, poolId, payload, ts) });
       const res = await fetch(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ account: address, ts, signature, payload }),
+        body: JSON.stringify({ ...extra, account: address, ts, signature, payload }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || `HTTP ${res.status}`);

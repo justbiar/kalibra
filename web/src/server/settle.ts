@@ -1,10 +1,11 @@
 import "server-only";
 import { StandardMerkleTree } from "@openzeppelin/merkle-tree";
-import { getAddress, stringToHex, type Address } from "viem";
+import { getAddress, type Address } from "viem";
 import { kalibraPoolAbi } from "@/lib/abi";
 import { HttpError, operatorClient, POOL, publicClient, readPool, readStake } from "./chain";
-import { db, type Epoch } from "./store";
+import { db, type Answer, type Epoch } from "./store";
 import { ON_L1 } from "@/lib/chain";
+import { choiceNum, goldSalt, honeypotTree, taskKey } from "@/lib/signing";
 
 export const LEAF_TYPES = ["uint256", "address", "uint256"] as const;
 
@@ -13,7 +14,8 @@ export const MIN_ACTIVE_MS = 3_000;
 
 /**
  * Closes an epoch for a pool:
- *  1. experts who got a honeypot wrong are slashed on chain and earn nothing this epoch,
+ *  1. experts who got a honeypot wrong earn nothing this epoch and are slashed on chain with a proof
+ *     (the committed gold answer plus the expert's own signed answer) that KalibraPool checks itself,
  *  2. everyone else earns ratePerTask for each accepted answer,
  *  3. the new cumulative earnings tree is posted on chain with postRoot (vetoable by the company).
  */
@@ -27,7 +29,9 @@ export async function settleEpoch(poolIdStr: string) {
 
   // A root the company vetoed is neither the final nor the pending root on chain any more.
   // Only the latest root-posting epoch can be in that state: older ones were finalized or
-  // superseded by a later cumulative root that includes them.
+  // superseded by a later cumulative root that includes them. A veto does not cancel pay: the answers it covered
+  // go back to open and are graded again in this epoch. The contract limits vetoes per pool, so after
+  // MAX_VETOES the root stands.
   const lastPosted = [...epochs].reverse().find((e) => e.postTx !== "0x" && !e.vetoed);
   if (lastPosted && pool.root !== lastPosted.root && pool.pendingRoot !== lastPosted.root) {
     // Later slash-only epochs copied its values, so they stop counting as a base too.
@@ -37,8 +41,9 @@ export async function settleEpoch(poolIdStr: string) {
       let changed = false;
       for (const a of Object.values(answers)) {
         if (a.epoch === lastPosted.n && a.paid) {
-          a.paid = false;
-          a.reason = "epoch vetoed by company";
+          delete a.epoch;
+          delete a.paid;
+          a.reason = "re-graded after a company veto";
           changed = true;
         }
       }
@@ -53,7 +58,7 @@ export async function settleEpoch(poolIdStr: string) {
   const n = (epochs.at(-1)?.n ?? 0) + 1;
   const rate = BigInt(meta.ratePerTask);
   const cumulative = new Map(base);
-  const toSlash: { account: Address; amount: bigint }[] = [];
+  const toSlash: { account: Address; taskId: string; answer: Answer; amount: bigint }[] = [];
   const pendingWrites: [string, Awaited<ReturnType<typeof db.getAnswers>>][] = [];
   let newlyPaid = 0;
 
@@ -62,11 +67,13 @@ export async function settleEpoch(poolIdStr: string) {
     const open = Object.entries(answers).filter(([, a]) => a.epoch === undefined);
     if (open.length === 0) continue;
 
-    const failedHoneypot = open.some(([taskId, a]) => meta.honeypots[taskId] && meta.honeypots[taskId] !== a.choice);
-    if (failedHoneypot) {
+    const failed = open.find(([taskId, a]) => meta.honeypots[taskId] && meta.honeypots[taskId] !== a.choice);
+    const failedHoneypot = !!failed;
+    // Answers stored before signed batches existed cannot be proven on chain: they are still not paid.
+    if (failed && failed[1].signed) {
       const stake = await readStake(poolId, getAddress(expert));
-      const amount = stake < pool.minStake || pool.minStake === 0n ? stake : pool.minStake;
-      if (amount > 0n) toSlash.push({ account: getAddress(expert), amount });
+      const amount = stake < pool.minStake ? stake : pool.minStake;
+      if (amount > 0n) toSlash.push({ account: getAddress(expert), taskId: failed[0], answer: failed[1], amount });
     }
 
     let earned = 0n;
@@ -90,7 +97,7 @@ export async function settleEpoch(poolIdStr: string) {
 
   if (newlyPaid === 0 && toSlash.length === 0) throw new HttpError(409, "Nothing to settle: no new answers");
 
-  const slashed = toSlash.reduce((s, x) => s + x.amount, 0n);
+  const slashed = toSlash.reduce((sum, x) => sum + x.amount, 0n);
   const values = [...cumulative.entries()]
     .filter(([, v]) => v > 0n)
     .sort(([a], [b]) => a.localeCompare(b))
@@ -102,14 +109,33 @@ export async function settleEpoch(poolIdStr: string) {
 
   const wallet = operatorClient();
   const slashes: Epoch["slashes"] = [];
+  const gold = toSlash.length ? honeypotTree(meta.honeypots, meta.salt) : null;
   for (const s of toSlash) {
+    if (!gold || !s.answer.signed) continue;
+    const key = taskKey(s.taskId);
+    const goldIndex = [...gold.entries()].find(([, v]) => v[0] === key)![0];
     const tx = await wallet.writeContract({
       address: POOL,
       abi: kalibraPoolAbi,
       functionName: "slash",
-      args: [poolId, s.account, s.amount, stringToHex("honeypot", { size: 32 })],
+      args: [
+        poolId,
+        s.account,
+        {
+          taskKey: key,
+          goldChoice: choiceNum(meta.honeypots[s.taskId]),
+          goldSalt: goldSalt(meta.salt, s.taskId),
+          goldProof: gold.getProof(goldIndex) as `0x${string}`[],
+          answersRoot: s.answer.signed.root,
+          signedAt: BigInt(s.answer.signed.ts),
+          signature: s.answer.signed.signature,
+          expertChoice: choiceNum(s.answer.choice),
+          answerProof: s.answer.signed.proof,
+        },
+      ],
     });
-    await publicClient.waitForTransactionReceipt({ hash: tx });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
+    if (receipt.status !== "success") throw new HttpError(500, `slash reverted: ${tx}`);
     slashes.push({ account: s.account, amount: s.amount.toString(), tx });
   }
 

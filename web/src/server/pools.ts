@@ -20,6 +20,8 @@ async function summarize(id: string) {
     minStake: p.minStake.toString(),
     endTime: Number(p.endTime),
     challengeWindow: Number(p.challengeWindow),
+    closesAt: Number(p.closesAt),
+    vetoes: p.vetoes,
     closed: p.closed,
     hasPendingRoot: p.pendingPostedAt > 0n,
   };

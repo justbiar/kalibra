@@ -1,15 +1,14 @@
 import type { NextRequest } from "next/server";
 import type { Address, Hex } from "viem";
-import { handle, HttpError, operatorClient, parsePoolId, readPool, requireSignature } from "@/server/chain";
+import { handle, HttpError, parsePoolId, readPool, readStake, requireSignature } from "@/server/chain";
 import { settleEpoch } from "@/server/settle";
 
 export const maxDuration = 60;
 
 /**
  * Close the current epoch: slash honeypot failures and post the new cumulative root.
- * Triggered by the pool's company (wallet signature) or by an operator cron with OPERATOR_API_SECRET.
- * On the demo site, anyone may settle the sample projects the operator wallet posted (house projects),
- * so a visitor can see a payout without being their company.
+ * Triggered by the pool's company, by any expert with a stake in the pool (so pay never waits on the company),
+ * or by an operator cron with OPERATOR_API_SECRET. Settling always applies the same rules to everyone's open answers.
  * The posted root stays vetoable by the company for the pool's challenge window.
  */
 export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/settle">) {
@@ -22,10 +21,9 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/settle
     if (!(secret && bearer === secret)) {
       const { account, ts, signature } = (await req.json()) as { account: Address; ts: number; signature: Hex };
       await requireSignature({ action: "settle", poolId: id, payload: {}, ts, account, signature });
-      const pool = await readPool(poolId);
-      const house = process.env.NEXT_PUBLIC_DEMO_MODE === "1" && pool.company.toLowerCase() === operatorClient().account.address.toLowerCase();
-      if (!house && pool.company.toLowerCase() !== account.toLowerCase()) {
-        throw new HttpError(403, "Only the pool's company or the operator can settle");
+      const [pool, stake] = await Promise.all([readPool(poolId), readStake(poolId, account)]);
+      if (pool.company.toLowerCase() !== account.toLowerCase() && stake === 0n) {
+        throw new HttpError(403, "Only the pool's company or an expert with a stake in it can settle");
       }
     }
     return settleEpoch(id);

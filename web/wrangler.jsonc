@@ -19,7 +19,7 @@
   // Public values. Secrets (OPERATOR_PRIVATE_KEY, OPERATOR_API_SECRET) are set with `wrangler secret put`.
   "vars": {
     "NEXT_PUBLIC_FUJI_RPC_URL": "https://api.avax-test.network/ext/bc/C/rpc",
-    "NEXT_PUBLIC_POOL_ADDRESS": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
+    "NEXT_PUBLIC_POOL_ADDRESS": "0xf152bc1ED8C29C9fB12112d526a264A37db9dBB6",
     "NEXT_PUBLIC_USDC_ADDRESS": "0x5425890298aed601595a70AB815c96711a31Bc65",
     "NEXT_PUBLIC_DEMO_URL": "https://kalibra-demo.selfbiar.workers.dev"
   },
@@ -35,7 +35,7 @@
       ],
       "vars": {
         "NEXT_PUBLIC_FUJI_RPC_URL": "https://api.avax-test.network/ext/bc/C/rpc",
-        "NEXT_PUBLIC_POOL_ADDRESS": "0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340",
+        "NEXT_PUBLIC_POOL_ADDRESS": "0x7bba598a6Ae37eC430E5c579023fFC88259F4CC5",
         "NEXT_PUBLIC_USDC_ADDRESS": "0x9e1eB567330949E8AA709309fbCc67e5e405560A",
         "NEXT_PUBLIC_DEMO_MODE": "1",
         "NEXT_PUBLIC_DEMO_URL": ""
@@ -54,7 +54,7 @@
       "vars": {
         "NEXT_PUBLIC_FUJI_RPC_URL": "https://managed-nodes.avax.network/ext/bc/2KnV7gL1mKfGnhzbG8NY3hpLv69P1LCaam8DdK6mt4qdPgXx3W/rpc",
         "NEXT_PUBLIC_CHAIN_ID": "288960",
-        "NEXT_PUBLIC_POOL_ADDRESS": "0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095",
+        "NEXT_PUBLIC_POOL_ADDRESS": "0x8E6C9Ec3E934DcC6C0781528dAf693976DCb745d",
         "NEXT_PUBLIC_USDC_ADDRESS": "0x03e9a86Fe3e3AC1A127AADca7F442Fcb4917661E",
         "NEXT_PUBLIC_DEMO_MODE": "1",
         "NEXT_PUBLIC_DEMO_URL": ""

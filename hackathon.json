@@ -37,15 +37,31 @@
   "deployments": [
     {
       "name": "KalibraPool",
-      "role": "USDC escrow per labeling pool, expert stakes and slashing, cumulative Merkle payouts with a company veto window",
+      "role": "v2: USDC escrow per labeling pool, expert stakes slashed only with an onchain proof (committed check answer plus the expert's own signed answer), cumulative Merkle payouts, company veto limited to two per pool",
+      "chainId": 43113,
+      "address": "0xf152bc1ED8C29C9fB12112d526a264A37db9dBB6",
+      "deployTx": "0x1d51b2e5fffb41e4c27ccd9a78ef9c87965f64ac1f9a06d315e8e364ae2a9a43",
+      "verified": true
+    },
+    {
+      "name": "KalibraPool (demo site)",
+      "role": "v2 for the demo site: same code, paid in Demo USDC",
+      "chainId": 43113,
+      "address": "0x7bba598a6Ae37eC430E5c579023fFC88259F4CC5",
+      "deployTx": "0x59d046067e0a16de6e9c7ab895d629fd0b10f941b284db03b7f44380b10ae30a",
+      "verified": true
+    },
+    {
+      "name": "KalibraPool v1 (superseded)",
+      "role": "v1, main site until 5 Dec 2026: replaced because its operator could slash without proof and the company veto had no limit. Older demo transactions ran on it",
       "chainId": 43113,
       "address": "0x260366133dE7c49e5f93d234a76615Daa0ecc4e1",
       "deployTx": "0xe5e80b2de65dd8c7a229796095c1b64dba16a1c84d722285783294bc927bc5f6",
       "verified": true
     },
     {
-      "name": "KalibraPool (demo site)",
-      "role": "Same KalibraPool code with a 120 s challenge window, used only by the no-wallet demo site",
+      "name": "KalibraPool v1 (demo site, superseded)",
+      "role": "v1 for the demo site, replaced by v2",
       "chainId": 43113,
       "address": "0x676edeF7dF21AB648bFbc9DFD957ac24E1bbd340",
       "deployTx": "0x56d80641c5692ac3130e5b45a6bc6f4099ffb06a6da9a6a5ac0ad0ccb1de405c",
@@ -61,10 +77,10 @@
     },
     {
       "name": "KalibraPool (Kalibra L1)",
-      "role": "Same escrow, stake and Merkle payout contract, running on Kalibra L1 and paid in Demo USDC",
+      "role": "v2 on Kalibra L1: same escrow, slash-by-proof and Merkle payout contract, paid in Demo USDC",
       "chainId": 288960,
-      "address": "0xF3627Ed85848B9fC376c0204BAEDd66A33Bb1095",
-      "deployTx": "0xec86e55ac2f8320dc464c1cf4d8e809fc97f07dbb28b1e986c0606843e6d32ce",
+      "address": "0x8E6C9Ec3E934DcC6C0781528dAf693976DCb745d",
+      "deployTx": "0xc15cb6bed64f5f405491c1dcb880525e0b93251ee081dcb602e0a780ca8c9d40",
       "verified": false
     },
     {
@@ -102,67 +118,132 @@
   ],
   "demoTransactions": [
     {
-      "what": "Company opens a labeling project from the live site and locks 10 USDC in escrow (createPool)",
+      "what": "KalibraPool v2, demo site: a test project with one hidden check task is created (createPool)",
+      "chainId": 43113,
+      "txHash": "0xa8040efdf78f851b33591ff0e30e34e1675da2a4d98ab06e49f8f133c0a92ef1"
+    },
+    {
+      "what": "v2, demo site: an expert stakes 2 Demo USDC (stake)",
+      "chainId": 43113,
+      "txHash": "0xc90f1fa4899919c0a5ada199ffb4fa56e9356f1f206daa2764dc6e3196a1bbe6"
+    },
+    {
+      "what": "v2, demo site: a cheater who got the check task wrong is slashed with an onchain proof, the committed check answer against the cheater's own signed answer (slash)",
+      "chainId": 43113,
+      "txHash": "0xac0d97edac30d030274cf30c82adbd614e41075bfb246877c7af60aba94e9cae"
+    },
+    {
+      "what": "v2, demo site: an expert (not the company) triggers settlement and the payout root is posted (postRoot)",
+      "chainId": 43113,
+      "txHash": "0xeccf1793e6fb3f1becc7b10bebea079611a86d40feaf7e1493263db02ec2fb1f"
+    },
+    {
+      "what": "v2, demo site: the honest expert claims 2 Demo USDC (claim)",
+      "chainId": 43113,
+      "txHash": "0x2b45205bad078dc56be23f9d0a7a4227eebf02509d2ba87c5326967435ac7415"
+    },
+    {
+      "what": "v2, demo site: the company vetoes a payout root (vetoRoot, 1 of at most 2)",
+      "chainId": 43113,
+      "txHash": "0x7c43b30fba85bef0d89009d87d2fdc7caf67052f42b3edbebbe20754a9b2eeb5"
+    },
+    {
+      "what": "v2, demo site: the vetoed answer is graded again and paid in the re-posted root (postRoot)",
+      "chainId": 43113,
+      "txHash": "0x0782dc06c7616b76f70df4f1a9ae4590917eaf6df5159f6b007e432a4d47e4cd"
+    },
+    {
+      "what": "v2 on Kalibra L1: test project created (createPool)",
+      "chainId": 288960,
+      "txHash": "0xa38693b2dee4b2ae9f5507b72d60889361fea900fef3ddbac4281a3d2ffd167e"
+    },
+    {
+      "what": "v2 on Kalibra L1: an expert stakes, gas paid in KALI (stake)",
+      "chainId": 288960,
+      "txHash": "0xa2f515a6ee9d5bad7f72834d04ce64d6df86a3f7a5dac89692b727473c92a2b1"
+    },
+    {
+      "what": "v2 on Kalibra L1: the cheater is slashed with an onchain proof (slash)",
+      "chainId": 288960,
+      "txHash": "0x521c6ed8ea05ee7b245df830296e1aa1e0ad3726623e2262ab998c2fd37d9440"
+    },
+    {
+      "what": "v2 on Kalibra L1: an expert triggers settlement, payout root posted (postRoot)",
+      "chainId": 288960,
+      "txHash": "0xe07a6261d4336f20b229e236a6e7ba454d45664f5864e60ce8c7ce5cc9472bc5"
+    },
+    {
+      "what": "v2 on Kalibra L1: the honest expert claims (claim)",
+      "chainId": 288960,
+      "txHash": "0x1fcc7845d819cc89c8ff2f25a7d54a87a2005cab0dea97a184b0177cf6caf327"
+    },
+    {
+      "what": "v2 on Kalibra L1: the company vetoes a root (vetoRoot, 1 of at most 2)",
+      "chainId": 288960,
+      "txHash": "0x014591aa2adee4db71a92b0507b75194a9f8bff9099f80e3b0171d732c774855"
+    },
+    {
+      "what": "v1: Company opens a labeling project from the live site and locks 10 USDC in escrow (createPool)",
       "chainId": 43113,
       "txHash": "0x16a3605e70560f7b4bb08bafaf1c02a3254f64bde5f675e108ba7a4d1983fa73"
     },
     {
-      "what": "Demo site: company locks 20 Demo USDC in a new labeling project (createPool)",
+      "what": "v1: Demo site: company locks 20 Demo USDC in a new labeling project (createPool)",
       "chainId": 43113,
       "txHash": "0x5c8cdcf10a98650d288b092ba5183ce60b74f2d946c7c9d558e1fe2f64e81c0f"
     },
     {
-      "what": "Demo site: expert stakes 2 Demo USDC to join the project (stake)",
+      "what": "v1: Demo site: expert stakes 2 Demo USDC to join the project (stake)",
       "chainId": 43113,
       "txHash": "0x59da47ade9832f2576522a40a0c90484182698b35ceae36b35ae5cc504307135"
     },
     {
-      "what": "Demo site: operator posts the epoch 1 payout Merkle root after the company settles (postRoot)",
+      "what": "v1: Demo site: operator posts the epoch 1 payout Merkle root after the company settles (postRoot)",
       "chainId": 43113,
       "txHash": "0xb46ce374a1ab86b549d9fbddc301b8599cf3034d7f7e2bf86f74dacfb52a97de"
     },
     {
-      "what": "Demo site: expert claims 5 Demo USDC with a Merkle proof after the challenge window (claim)",
+      "what": "v1: Demo site: expert claims 5 Demo USDC with a Merkle proof after the challenge window (claim)",
       "chainId": 43113,
       "txHash": "0xb6c7f2b4e450ac3f6e34357a34019d61a321bbcc40f028c24a68efc3e4ae37a0"
     },
     {
-      "what": "Demo site: three sample projects posted by the operator: open to everyone (#2), GitHub only (#3), ORCID only (#4) (createPool)",
+      "what": "v1: Demo site: three sample projects posted by the operator: open to everyone (#2), GitHub only (#3), ORCID only (#4) (createPool)",
       "chainId": 43113,
       "txHash": "0x56bc373990bc48e0ba18d61081f38bd9ec59e37893f6ebe723e378c663e3cb08"
     },
     {
-      "what": "Demo site: a visitor's demo expert with a simulated ORCID iD stakes in the ORCID-only project (stake)",
+      "what": "v1: Demo site: a visitor's demo expert with a simulated ORCID iD stakes in the ORCID-only project (stake)",
       "chainId": 43113,
       "txHash": "0x7da934e2240d2c101b083ce8178c101b5994cde250e5d141c0fc2ea7d472b334"
     },
     {
-      "what": "Demo site: the visitor settles the sample project; the operator posts the payout root (5 answers paid) (postRoot)",
+      "what": "v1: Demo site: the visitor settles the sample project; the operator posts the payout root (5 answers paid) (postRoot)",
       "chainId": 43113,
       "txHash": "0xe205ecad403ac6100a793ea5d3ae8af8359c5aeb640928110d89726c9ec29ed9"
     },
     {
-      "what": "Demo site: the visitor claims 5 Demo USDC after the challenge window (claim)",
+      "what": "v1: Demo site: the visitor claims 5 Demo USDC after the challenge window (claim)",
       "chainId": 43113,
       "txHash": "0x5d3e9d7ae4d43330c4b04319bcb94b7f12b464f1c8b7611c62c34ffbc346863a"
     },
     {
-      "what": "On Kalibra L1, a company opens a labeling project and locks Demo USDC in escrow (createPool)",
+      "what": "v1: On Kalibra L1, a company opens a labeling project and locks Demo USDC in escrow (createPool)",
       "chainId": 288960,
       "txHash": "0x037d1c6c9ac546df6e6febf6dcf047e2e6d7419c5a4e73928482bc5ef928246f"
     },
     {
-      "what": "On Kalibra L1, an expert stakes to join the project (stake), paying gas in KALI from the faucet",
+      "what": "v1: On Kalibra L1, an expert stakes to join the project (stake), paying gas in KALI from the faucet",
       "chainId": 288960,
       "txHash": "0x556fd5070bb4513812a15e29de0a3c0ac164390525645bf827b33868fa8aeea6"
     },
     {
-      "what": "On Kalibra L1, the operator posts the payout Merkle root after review (postRoot)",
+      "what": "v1: On Kalibra L1, the operator posts the payout Merkle root after review (postRoot)",
       "chainId": 288960,
       "txHash": "0xdfed985ae04ae23d42a4c44dfd2bf707be6d2efd69d27aba293915cf776e26d1"
     },
     {
-      "what": "On Kalibra L1, the expert claims 5 USDC after the veto window (claim)",
+      "what": "v1: On Kalibra L1, the expert claims 5 USDC after the veto window (claim)",
       "chainId": 288960,
       "txHash": "0xd471e2f7054da83ffcb93393c6e07f562e4c3428cad879e0f376c978a3173e0e"
     }

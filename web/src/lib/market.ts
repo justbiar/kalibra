@@ -31,6 +31,9 @@ export type PoolSummary = {
   minStake: string;
   endTime: number;
   challengeWindow: number;
+  /** endTime + challengeWindow, pushed back by company vetoes. Stakes unlock and the leftover refunds after it. */
+  closesAt: number;
+  vetoes: number;
   closed: boolean;
   hasPendingRoot: boolean;
 };
@@ -162,11 +165,11 @@ export function useMyPositions(ids: string[]) {
   return { byId, isLoading: reads.isLoading, refetch: reads.refetch };
 }
 
-export function poolStatus(p: Pick<PoolSummary, "closed" | "endTime" | "challengeWindow">, now: bigint) {
+export function poolStatus(p: Pick<PoolSummary, "closed" | "endTime" | "closesAt">, now: bigint) {
   if (p.closed) return { label: "Closed", tone: "muted" as const };
   if (now === 0n) return { label: "", tone: "muted" as const };
   if (now < BigInt(p.endTime)) return { label: "Open", tone: "open" as const };
-  if (now < BigInt(p.endTime + p.challengeWindow)) return { label: "Final review", tone: "warn" as const };
+  if (now < BigInt(p.closesAt)) return { label: "Final review", tone: "warn" as const };
   return { label: "Ended", tone: "muted" as const };
 }
 

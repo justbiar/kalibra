@@ -6,6 +6,7 @@ import {SafeERC20} from "@openzeppelin/contracts/token/ERC20/utils/SafeERC20.sol
 import {MerkleProof} from "@openzeppelin/contracts/utils/cryptography/MerkleProof.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 
 /// @title KalibraPool
 /// @notice Escrowed USDC pools for expert AI data labeling (RLHF).
@@ -13,8 +14,13 @@ import {AccessControl} from "@openzeppelin/contracts/access/AccessControl.sol";
 ///         cumulative Merkle root of earnings each epoch, the company can veto a
 ///         root during its challenge window, and experts claim the difference
 ///         between their cumulative entitlement and what they already claimed.
-///         Experts that fail honeypot (gold standard) tasks get slashed; the
+///         Experts that fail honeypot (gold standard) tasks get slashed by proof:
+///         anyone can submit the company's committed gold answer and the
+///         expert's own signed answer, and the contract checks both. The
 ///         slashed stake is added back to the pool budget.
+///         The company can veto at most MAX_VETOES roots per pool, and each veto
+///         extends the pool's deadline so a corrected root can still be posted:
+///         a company cannot keep experts unpaid by vetoing until the pool closes.
 contract KalibraPool is AccessControl, ReentrancyGuard {
     using SafeERC20 for IERC20;
 
@@ -23,6 +29,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     uint16 public constant MAX_FEE_BPS = 1_000; // 10%
     uint64 public constant MIN_CHALLENGE_WINDOW = 60; // seconds
     uint64 public constant MAX_CHALLENGE_WINDOW = 7 days;
+    uint8 public constant MAX_VETOES = 2;
 
     IERC20 public immutable usdc;
 
@@ -35,6 +42,8 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         uint64 challengeWindow; // seconds a posted root stays vetoable
         uint64 pendingPostedAt; // 0 if no pending root
         bool closed; // company withdrew the leftover budget
+        uint8 vetoes; // roots the company has vetoed so far, at most MAX_VETOES
+        uint64 closesAt; // endTime + challengeWindow, pushed back by each veto; roots, slashes and stakes stop here
         uint256 minStake;
         uint256 budget; // USDC available to pay experts (deposits + top-ups + slashes, net of fee)
         uint256 claimed; // total USDC claimed by experts
@@ -43,7 +52,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         uint256 rootTotal; // sum of all cumulative amounts in `root`
         bytes32 pendingRoot;
         uint256 pendingTotal;
-        bytes32 honeypotHash; // commitment to the honeypot answer set, revealed off chain after the pool
+        bytes32 honeypotHash; // Merkle root of the honeypot answers: leaves (taskKey, choice, salt), revealed one by one when slashing
         string metadataURI; // task description, leaf list JSON location, etc.
     }
 
@@ -51,6 +60,30 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     mapping(uint256 => Pool) internal _pools;
     mapping(uint256 => mapping(address => uint256)) public stakeOf;
     mapping(uint256 => mapping(address => uint256)) public claimedOf;
+    /// @notice poolId => expert => taskKey => already slashed for this honeypot.
+    mapping(uint256 => mapping(address => mapping(bytes32 => bool))) public slashedFor;
+
+    /// @notice Everything `slash` needs to prove an expert got a honeypot wrong.
+    /// @param taskKey keccak256 of the task id string.
+    /// @param goldChoice The committed correct answer (1 = A, 2 = B).
+    /// @param goldSalt Per-task salt of the honeypot leaf, so unrevealed honeypots stay hidden.
+    /// @param goldProof Proof of (taskKey, goldChoice, goldSalt) against the pool's honeypotHash.
+    /// @param answersRoot Root of the answer batch the expert signed: leaves (taskKey, choice).
+    /// @param signedAt The time field of the expert's signed message, in milliseconds.
+    /// @param signature The expert's EIP-191 signature over the Kalibra submit-answers message.
+    /// @param expertChoice The answer the expert gave (1 = A, 2 = B).
+    /// @param answerProof Proof of (taskKey, expertChoice) against answersRoot.
+    struct HoneypotProof {
+        bytes32 taskKey;
+        uint8 goldChoice;
+        bytes32 goldSalt;
+        bytes32[] goldProof;
+        bytes32 answersRoot;
+        uint256 signedAt;
+        bytes signature;
+        uint8 expertChoice;
+        bytes32[] answerProof;
+    }
 
     event PoolCreated(
         uint256 indexed poolId,
@@ -66,10 +99,17 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     event ToppedUp(uint256 indexed poolId, address indexed from, uint256 amount);
     event Staked(uint256 indexed poolId, address indexed expert, uint256 amount);
     event StakeWithdrawn(uint256 indexed poolId, address indexed expert, uint256 amount);
-    event Slashed(uint256 indexed poolId, address indexed expert, uint256 amount, bytes32 reason);
+    event Slashed(
+        uint256 indexed poolId,
+        address indexed expert,
+        uint256 amount,
+        bytes32 taskKey,
+        uint8 goldChoice,
+        uint8 expertChoice
+    );
     event RootPosted(uint256 indexed poolId, bytes32 root, uint256 total, uint64 finalizesAt);
     event RootFinalized(uint256 indexed poolId, bytes32 root, uint256 total);
-    event RootVetoed(uint256 indexed poolId, bytes32 root);
+    event RootVetoed(uint256 indexed poolId, bytes32 root, uint8 vetoes, uint64 closesAt);
     event Claimed(uint256 indexed poolId, address indexed expert, uint256 amount, uint256 cumulative);
     event PoolClosed(uint256 indexed poolId, uint256 refund);
     event FeeUpdated(address treasury, uint16 feeBps);
@@ -89,7 +129,13 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     error InvalidProof();
     error NothingToClaim();
     error ExceedsRootTotal();
-    error SlashTooHigh();
+    error NothingToSlash();
+    error VetoLimitReached();
+    error BadHoneypotProof();
+    error BadAnswerProof();
+    error BadAnswerSignature();
+    error AnswerWasCorrect();
+    error AlreadySlashed();
 
     constructor(IERC20 usdc_, address admin, address operator, address treasury_, uint16 feeBps_) {
         if (address(usdc_) == address(0) || admin == address(0) || treasury_ == address(0)) revert InvalidParams();
@@ -114,7 +160,10 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         bytes32 honeypotHash,
         string calldata metadataURI
     ) external nonReentrant returns (uint256 poolId) {
-        if (deposit == 0 || endTime <= block.timestamp) revert InvalidParams();
+        // A zero stake would make slashing toothless and the honeypot root is what slashing proves against.
+        if (deposit == 0 || minStake == 0 || honeypotHash == bytes32(0) || endTime <= block.timestamp) {
+            revert InvalidParams();
+        }
         if (challengeWindow < MIN_CHALLENGE_WINDOW || challengeWindow > MAX_CHALLENGE_WINDOW) revert InvalidParams();
 
         uint256 fee = (deposit * feeBps) / 10_000;
@@ -123,6 +172,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         p.company = msg.sender;
         p.endTime = endTime;
         p.challengeWindow = challengeWindow;
+        p.closesAt = endTime + challengeWindow;
         p.minStake = minStake;
         p.budget = deposit - fee;
         p.honeypotHash = honeypotHash;
@@ -146,15 +196,22 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         usdc.safeTransferFrom(msg.sender, address(this), amount);
     }
 
-    /// @notice Company rejects the pending root during its challenge window.
+    /// @notice Company rejects the pending root during its challenge window, at most MAX_VETOES times per pool.
+    ///         The money stays in escrow, and the deadline moves so that the operator has a full challenge
+    ///         window to post a corrected root: a veto delays a payout, it cannot cancel one.
     function vetoRoot(uint256 poolId) external {
         Pool storage p = _pool(poolId);
         if (msg.sender != p.company) revert NotCompany();
         if (p.pendingPostedAt == 0) revert NoPendingRoot();
         if (block.timestamp >= uint256(p.pendingPostedAt) + p.challengeWindow) revert ChallengeWindowOver();
+        if (p.vetoes >= MAX_VETOES) revert VetoLimitReached();
         bytes32 vetoed = p.pendingRoot;
         _clearPending(p);
-        emit RootVetoed(poolId, vetoed);
+        p.vetoes += 1;
+        // Room to repost (one window) plus the reposted root's own window.
+        uint64 floor = uint64(block.timestamp) + 2 * p.challengeWindow;
+        if (p.closesAt < floor) p.closesAt = floor;
+        emit RootVetoed(poolId, vetoed, p.vetoes, p.closesAt);
     }
 
     /// @notice After the pool ends and the last root is final, the company takes back what no root assigned.
@@ -162,7 +219,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         Pool storage p = _pool(poolId);
         if (msg.sender != p.company) revert NotCompany();
         if (p.closed) revert PoolIsClosed();
-        if (block.timestamp < uint256(p.endTime) + p.challengeWindow) revert PoolNotEnded();
+        if (block.timestamp < p.closesAt) revert PoolNotEnded();
         _finalize(poolId, p);
         // A pending root that was posted late is still inside its window: wait for it.
         if (p.pendingPostedAt != 0) revert PoolNotEnded();
@@ -193,7 +250,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     /// @notice Stakes unlock once the pool has ended and the last challenge window has passed.
     function withdrawStake(uint256 poolId) external nonReentrant {
         Pool storage p = _pool(poolId);
-        if (block.timestamp < uint256(p.endTime) + p.challengeWindow) revert PoolNotEnded();
+        if (block.timestamp < p.closesAt) revert PoolNotEnded();
         uint256 amount = stakeOf[poolId][msg.sender];
         if (amount == 0) revert NothingToWithdraw();
         stakeOf[poolId][msg.sender] = 0;
@@ -230,7 +287,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     function postRoot(uint256 poolId, bytes32 newRoot, uint256 total) external onlyRole(OPERATOR_ROLE) {
         Pool storage p = _pool(poolId);
         if (p.closed) revert PoolIsClosed();
-        if (block.timestamp >= uint256(p.endTime) + p.challengeWindow) revert PoolEnded();
+        if (block.timestamp >= p.closesAt) revert PoolEnded();
         if (newRoot == bytes32(0)) revert InvalidParams();
         _finalize(poolId, p);
         if (total > p.budget) revert RootTotalTooHigh();
@@ -243,18 +300,33 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         emit RootPosted(poolId, newRoot, total, uint64(block.timestamp) + p.challengeWindow);
     }
 
-    /// @notice Slash an expert that failed honeypot tasks. The stake goes to the pool budget.
-    function slash(uint256 poolId, address expert, uint256 amount, bytes32 reason) external onlyRole(OPERATOR_ROLE) {
+    /// @notice Slash an expert who got a honeypot task wrong. Anyone may call it: the proof is the company's
+    ///         committed gold answer and the expert's own signed answer, so no trust in the caller is needed.
+    ///         One honeypot costs at most minStake; the slashed USDC goes to the pool budget.
+    function slash(uint256 poolId, address expert, HoneypotProof calldata h) external nonReentrant {
         Pool storage p = _pool(poolId);
         if (p.closed) revert PoolIsClosed();
         // Same deadline as withdrawStake: once stakes unlock, they can no longer be slashed.
-        if (block.timestamp >= uint256(p.endTime) + p.challengeWindow) revert PoolEnded();
+        if (block.timestamp >= p.closesAt) revert PoolEnded();
+        if (slashedFor[poolId][expert][h.taskKey]) revert AlreadySlashed();
+
+        bytes32 goldLeaf = keccak256(bytes.concat(keccak256(abi.encode(h.taskKey, h.goldChoice, h.goldSalt))));
+        if (!MerkleProof.verifyCalldata(h.goldProof, p.honeypotHash, goldLeaf)) revert BadHoneypotProof();
+        bytes32 answerLeaf = keccak256(bytes.concat(keccak256(abi.encode(h.taskKey, h.expertChoice))));
+        if (!MerkleProof.verifyCalldata(h.answerProof, h.answersRoot, answerLeaf)) revert BadAnswerProof();
+        if (ECDSA.recover(answersDigest(poolId, h.answersRoot, h.signedAt), h.signature) != expert) {
+            revert BadAnswerSignature();
+        }
+        if (h.expertChoice == h.goldChoice) revert AnswerWasCorrect();
+
         uint256 s = stakeOf[poolId][expert];
-        if (amount == 0 || amount > s) revert SlashTooHigh();
+        uint256 amount = s < p.minStake ? s : p.minStake;
+        if (amount == 0) revert NothingToSlash();
+        slashedFor[poolId][expert][h.taskKey] = true;
         stakeOf[poolId][expert] = s - amount;
         p.totalStaked -= amount;
         p.budget += amount;
-        emit Slashed(poolId, expert, amount, reason);
+        emit Slashed(poolId, expert, amount, h.taskKey, h.goldChoice, h.expertChoice);
     }
 
     // ------------------------------------------------------------------
@@ -275,6 +347,22 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     /// @notice Leaf format, compatible with OpenZeppelin StandardMerkleTree(["uint256","address","uint256"]).
     function leafOf(uint256 poolId, address account, uint256 cumulativeAmount) public pure returns (bytes32) {
         return keccak256(bytes.concat(keccak256(abi.encode(poolId, account, cumulativeAmount))));
+    }
+
+    /// @notice The EIP-191 digest of the message an expert signs to submit a batch of answers.
+    ///         Byte for byte the string web/src/lib/signing.ts builds with actionMessage("submit-answers", ...),
+    ///         whose payload is {"answersRoot":"0x..."}.
+    function answersDigest(uint256 poolId, bytes32 answersRoot, uint256 signedAt) public pure returns (bytes32) {
+        bytes32 payloadHash = keccak256(bytes.concat('{"answersRoot":"', _hex32(answersRoot), '"}'));
+        bytes memory message = bytes.concat(
+            "Kalibra\naction: submit-answers\npool: ",
+            _dec(poolId),
+            "\npayload: ",
+            _hex32(payloadHash),
+            "\ntime: ",
+            _dec(signedAt)
+        );
+        return keccak256(bytes.concat("\x19Ethereum Signed Message:\n", _dec(message.length), message));
     }
 
     /// @notice Pool state with a pending root that has passed its window reported as final.
@@ -312,5 +400,30 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         p.pendingRoot = bytes32(0);
         p.pendingTotal = 0;
         p.pendingPostedAt = 0;
+    }
+
+    /// @dev Decimal string of `v`. (OpenZeppelin's Strings needs an Osaka EVM, which Avalanche does not run yet.)
+    function _dec(uint256 v) internal pure returns (bytes memory out) {
+        if (v == 0) return "0";
+        uint256 len;
+        for (uint256 t = v; t != 0; t /= 10) {
+            len++;
+        }
+        out = new bytes(len);
+        for (; v != 0; v /= 10) {
+            out[--len] = bytes1(uint8(48 + (v % 10)));
+        }
+    }
+
+    /// @dev "0x" plus 64 lowercase hex digits, as viem prints a bytes32.
+    function _hex32(bytes32 v) internal pure returns (bytes memory out) {
+        bytes16 digits = "0123456789abcdef";
+        out = new bytes(66);
+        out[0] = "0";
+        out[1] = "x";
+        for (uint256 i; i < 32; i++) {
+            out[2 + 2 * i] = digits[uint8(v[i]) >> 4];
+            out[3 + 2 * i] = digits[uint8(v[i]) & 0x0f];
+        }
     }
 }

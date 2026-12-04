@@ -121,7 +121,7 @@ export default function EarningsPage() {
                             onConfirmed={refetch}
                           />
                         </div>
-                      ) : r.stake > 0n && now > 0n && now >= BigInt(r.p.endTime + r.p.challengeWindow) ? (
+                      ) : r.stake > 0n && now > 0n && now >= BigInt(r.p.closesAt) ? (
                         <div className="inline-block">
                           <TxButton
                             variant="btn-ghost"

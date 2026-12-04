@@ -224,7 +224,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
               <Term k="Pay" v={`${usd(p.ratePerTask)} USDC for every accepted answer`} />
               <Term k="Stake" v={`${usd(amount)} USDC, returned after the project ends`} />
               <Term k="Quality checks" v="Some tasks are hidden checks with a known answer. A wrong answer there slashes the stake." />
-              <Term k="Payouts" v={`Posted as a Merkle root. The company can veto it for ${Math.round(p.challengeWindow / 60) || 1} min, then you claim it yourself.`} />
+              <Term k="Payouts" v={`Posted as a Merkle root. The company can veto it for ${Math.round(p.challengeWindow / 60) || 1} min, at most twice per project, then you claim it yourself.`} />
               <Term k="Ends" v={now > 0n ? new Date(p.endTime * 1000).toLocaleString() : ""} />
             </ul>
           </Section>

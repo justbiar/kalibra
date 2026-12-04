@@ -207,7 +207,7 @@ const SLIDES: ReactNode[] = [
         <div className="mb-3 text-[30px] font-semibold text-flame">Escrow + stake + Merkle claim</div>
         <Row dark k="Ödeme" v="Bütçe önceden kilitli; itiraz süresinden sonra claim" />
         <Row dark k="Hesap" v="Cüzdan senin; kimse kazancı donduramaz" />
-        <Row dark k="Kalite" v="Gizli kontrol görevi + stake kesintisi" />
+        <Row dark k="Kalite" v="Gizli kontrol görevi + kanıtlı stake kesintisi" />
         <Row dark k="Takip" v="Root onchain; herkes yeniden hesaplar" />
       </div>
     </div>
@@ -227,7 +227,7 @@ const SLIDES: ReactNode[] = [
       {[
         ["Ödeme garantisi", "Platform taahhüdü", "Platform taahhüdü", "Platform taahhüdü", "Bütçe escrow kontratında"],
         ["Aracı payı", "Açıklanmıyor", "~%30–40 (tahmin)", "Açıklanmıyor", "%2,5"],
-        ["Hileye karşı", "Hesap kapatma", "Hesap kapatma", "Hesap kapatma", "Stake kesintisi"],
+        ["Hileye karşı", "Hesap kapatma", "Hesap kapatma", "Hesap kapatma", "Zincirde kanıtlı stake kesintisi"],
         ["Kazanç kaydı", "Kapalı, iç hesap", "Kapalı, iç hesap", "Kapalı, iç hesap", "Onchain Merkle root"],
         ["Ödeme rayı", "Geleneksel aracılar", "Geleneksel aracılar", "Geleneksel aracılar", "USDC, saniyeler içinde"],
       ].map((r) => (
@@ -267,7 +267,7 @@ const SLIDES: ReactNode[] = [
       <div className="rounded-[1.5rem] bg-paper p-7">
         <div className="eyebrow mb-2">ONCHAIN kanıt</div>
         <Row k="C-Chain" v="Fuji · 43113 · Circle USDC" />
-        <Row k="Contract" v={<span className="font-mono text-[17px]">KalibraPool · 0x2603…c4e1</span>} />
+        <Row k="Contract" v={<span className="font-mono text-[17px]">KalibraPool · 0xf152…dBB6</span>} />
         <Row k="Kendi L1" v="Kalibra L1 · 288960 · gas KALI" />
         <Row k="L1’de akış" v="stake → postRoot → claim canlı" />
         <Row k="ICM / ICTT" v="Home + Remote kurulu; relayer bekliyor" />
@@ -306,7 +306,7 @@ const SLIDES: ReactNode[] = [
       </div>
     </div>
     <div className="mt-6 rounded-full bg-paper px-6 py-3.5 text-[18px]">
-      <b>Güvenlik:</b> operatör yanlış root yazarsa → şirketin <span className="text-flame">veto süresi</span> + yayınlanan yapraklar · 30 Foundry testi
+      <b>Güvenlik:</b> kesinti kanıtla (uzmanın kendi imzası + şirketin gizli cevabı), veto <span className="text-flame">en fazla 2</span> ve ödemeyi iptal edemez · 35 Foundry testi
       ve uçtan uca script
     </div>
   </Frame>,
@@ -402,7 +402,7 @@ const SLIDES: ReactNode[] = [
         ["GITHUB", "github.com/justbiar/kalibra"],
         ["Canlı site", "kalibra.selfbiar.workers.dev"],
         ["Demo (cüzdansız)", "kalibra-demo.selfbiar.workers.dev"],
-        ["CONTRACT · FUJI", "0x2603…c4e1"],
+        ["CONTRACT · FUJI", "0xf152…dBB6"],
       ].map(([k, v]) => (
         <div key={k} className="rounded-[1.25rem] bg-paper/10 p-5">
           <div className="mb-1 font-mono text-[12px] uppercase tracking-[0.15em] text-paper/50">{k}</div>

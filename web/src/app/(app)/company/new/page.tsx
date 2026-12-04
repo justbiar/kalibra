@@ -86,7 +86,7 @@ export default function NewProjectPage() {
   const stepValid = [
     listing.title.trim() && listing.companyName.trim() && listing.description.trim(),
     tasks.length > 0 && tasks.every((t) => t.prompt.trim() && t.a.trim() && t.b.trim()) && Object.keys(honeypots).length > 0,
-    depositWei > 0n && rateWei > 0n && Number(hours) > 0 && Number(windowMin) >= 1 && Number(windowMin) <= 10080,
+    depositWei > 0n && rateWei > 0n && Number(minStake) > 0 && Number(hours) > 0 && Number(windowMin) >= 1 && Number(windowMin) <= 10080,
     true,
   ];
 

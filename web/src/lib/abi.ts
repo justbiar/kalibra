@@ -72,6 +72,19 @@ export const kalibraPoolAbi = [
   },
   {
     "type": "function",
+    "name": "MAX_VETOES",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "MIN_CHALLENGE_WINDOW",
     "inputs": [],
     "outputs": [
@@ -95,6 +108,35 @@ export const kalibraPoolAbi = [
       }
     ],
     "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "answersDigest",
+    "inputs": [
+      {
+        "name": "poolId",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "answersRoot",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      },
+      {
+        "name": "signedAt",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "stateMutability": "pure"
   },
   {
     "type": "function",
@@ -253,6 +295,16 @@ export const kalibraPoolAbi = [
             "name": "closed",
             "type": "bool",
             "internalType": "bool"
+          },
+          {
+            "name": "vetoes",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "closesAt",
+            "type": "uint64",
+            "internalType": "uint64"
           },
           {
             "name": "minStake",
@@ -504,18 +556,89 @@ export const kalibraPoolAbi = [
         "internalType": "address"
       },
       {
-        "name": "amount",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "reason",
-        "type": "bytes32",
-        "internalType": "bytes32"
+        "name": "h",
+        "type": "tuple",
+        "internalType": "struct KalibraPool.HoneypotProof",
+        "components": [
+          {
+            "name": "taskKey",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "goldChoice",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "goldSalt",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "goldProof",
+            "type": "bytes32[]",
+            "internalType": "bytes32[]"
+          },
+          {
+            "name": "answersRoot",
+            "type": "bytes32",
+            "internalType": "bytes32"
+          },
+          {
+            "name": "signedAt",
+            "type": "uint256",
+            "internalType": "uint256"
+          },
+          {
+            "name": "signature",
+            "type": "bytes",
+            "internalType": "bytes"
+          },
+          {
+            "name": "expertChoice",
+            "type": "uint8",
+            "internalType": "uint8"
+          },
+          {
+            "name": "answerProof",
+            "type": "bytes32[]",
+            "internalType": "bytes32[]"
+          }
+        ]
       }
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "slashedFor",
+    "inputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
+    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -924,6 +1047,18 @@ export const kalibraPoolAbi = [
         "type": "bytes32",
         "indexed": false,
         "internalType": "bytes32"
+      },
+      {
+        "name": "vetoes",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "closesAt",
+        "type": "uint64",
+        "indexed": false,
+        "internalType": "uint64"
       }
     ],
     "anonymous": false
@@ -951,10 +1086,22 @@ export const kalibraPoolAbi = [
         "internalType": "uint256"
       },
       {
-        "name": "reason",
+        "name": "taskKey",
         "type": "bytes32",
         "indexed": false,
         "internalType": "bytes32"
+      },
+      {
+        "name": "goldChoice",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "expertChoice",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
       }
     ],
     "anonymous": false
@@ -1057,8 +1204,60 @@ export const kalibraPoolAbi = [
   },
   {
     "type": "error",
+    "name": "AlreadySlashed",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "AnswerWasCorrect",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "BadAnswerProof",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "BadAnswerSignature",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "BadHoneypotProof",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "ChallengeWindowOver",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ECDSAInvalidSignature",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ECDSAInvalidSignatureLength",
+    "inputs": [
+      {
+        "name": "length",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
+  },
+  {
+    "type": "error",
+    "name": "ECDSAInvalidSignatureS",
+    "inputs": [
+      {
+        "name": "s",
+        "type": "bytes32",
+        "internalType": "bytes32"
+      }
+    ]
   },
   {
     "type": "error",
@@ -1088,6 +1287,11 @@ export const kalibraPoolAbi = [
   {
     "type": "error",
     "name": "NothingToClaim",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NothingToSlash",
     "inputs": []
   },
   {
@@ -1138,17 +1342,17 @@ export const kalibraPoolAbi = [
   },
   {
     "type": "error",
-    "name": "SlashTooHigh",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "StakeTooLow",
     "inputs": []
   },
   {
     "type": "error",
     "name": "UnknownPool",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "VetoLimitReached",
     "inputs": []
   }
 ] as const;
