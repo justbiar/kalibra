@@ -82,6 +82,14 @@ export function useProfile(address?: string) {
   return useQuery({ ...profileQuery(address), select: (r: ProfileRes) => r.profile });
 }
 
+/** A GitHub account this browser verified that the next profile save will attach. */
+export function usePendingGithub() {
+  return useQuery({
+    queryKey: ["github-pending"],
+    queryFn: () => getJson<{ pending: GithubLink | null }>("/api/github/pending").then((r) => r.pending),
+  });
+}
+
 /** The expert's verified GitHub account (same request as the profile). */
 export function useGithubLink(address?: string) {
   return useQuery({ ...profileQuery(address), select: (r: ProfileRes) => ({ link: r.github, available: r.githubAvailable }) });

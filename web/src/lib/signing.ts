@@ -11,7 +11,6 @@ export type SignedAction =
   | "settle"
   | "save-profile"
   | "generate-tasks"
-  | "link-github"
   | "unlink-github";
 
 export const SIGNATURE_TTL_MS = 10 * 60 * 1000;

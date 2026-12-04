@@ -1,19 +1,22 @@
-import type { NextRequest } from "next/server";
-import { isAddress, type Address, type Hex } from "viem";
-import { handle, HttpError, requireSignature } from "@/server/chain";
-import { startGithubLink } from "@/server/github";
+import { NextResponse, type NextRequest } from "next/server";
+import { HttpError } from "@/server/chain";
+import { STATE_COOKIE, STATE_TTL_S, startGithubLink } from "@/server/github";
 
-/** Signed by the expert's wallet; returns GitHub's consent URL with a one-time state for that wallet. */
-export function POST(req: NextRequest) {
-  return handle(async () => {
-    const { account, ts, signature, payload } = (await req.json()) as {
-      account: Address;
-      ts: number;
-      signature: Hex;
-      payload: { next?: string };
-    };
-    if (!isAddress(account)) throw new HttpError(400, "Bad address");
-    await requireSignature({ action: "link-github", poolId: "0", payload, ts, account, signature });
-    return { url: await startGithubLink(account, signature, payload?.next, req.nextUrl.origin) };
-  });
+/** "Connect GitHub" is a plain link here: no wallet signature, the state is pinned to this browser. */
+export async function GET(req: NextRequest) {
+  try {
+    const { url, state } = await startGithubLink(req.nextUrl.searchParams.get("next"), req.nextUrl.origin);
+    const res = NextResponse.redirect(url, 303);
+    res.cookies.set(STATE_COOKIE, state, {
+      httpOnly: true,
+      secure: req.nextUrl.protocol === "https:",
+      sameSite: "lax",
+      path: "/api/github",
+      maxAge: STATE_TTL_S,
+    });
+    return res;
+  } catch (e) {
+    const message = e instanceof HttpError ? e.message : "Could not start GitHub sign-in";
+    return NextResponse.redirect(new URL(`/profile?github_error=${encodeURIComponent(message)}`, req.nextUrl.origin), 303);
+  }
 }

@@ -100,7 +100,7 @@ export type ExpertProfile = {
   name: string;
   headline: string;
   expertise: string[];
-  github: string; // verified GitHub login when one is linked (see server/github.ts), else self-reported
+  github: string; // verified GitHub login (see server/github.ts), or "" when none is linked
   updatedAt: number;
 };
 

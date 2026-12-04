@@ -141,7 +141,7 @@ flowchart LR
 | KalibraPool | Escrow per project, stakes, slashing, cumulative Merkle roots with veto window, claims, fees | Solidity 0.8.28, OpenZeppelin 5.7 |
 | Web app | Expert pages (Explore, Work, Earnings, Profile) and company pages (Post a project, My projects); browser redaction; wallet transactions | Next.js 16 App Router, Tailwind 4, wagmi 3, viem 2 |
 | API routes | Task upload (checked against the onchain check-answer hash), answer intake (needs a stake), settlement, payouts and proofs, profiles; every write is an EIP-191 signed request | Next.js route handlers on Cloudflare Workers |
-| GitHub verification | Ties a GitHub account to a wallet: the wallet signs, GitHub OAuth confirms the account, the server stores the public profile (no token kept); one GitHub account per wallet | GitHub OAuth App (web flow) |
+| GitHub verification | Ties a GitHub account to a wallet: GitHub OAuth confirms the account and the server parks its public profile under an HttpOnly cookie ticket (no token kept); the next signed profile save attaches it to the wallet; one GitHub account per wallet | GitHub OAuth App (web flow) |
 | Settlement | Grades answers, slashes cheaters, builds the cumulative tree, posts the root, handles vetoed epochs | @openzeppelin/merkle-tree, viem operator wallet |
 | Data store | Tasks, answers, epochs, leaf lists, profiles, AI drafts | Cloudflare D1 |
 | Kalibra AI | Chat assistant that interviews a company and drafts a project | DeepSeek model via OpenRouter |
@@ -170,7 +170,7 @@ All contract tests are in `contracts/test/KalibraPool.t.sol`: 30 Foundry tests, 
 | First-depositor / share inflation (vaults) | No | No shares; budgets and stakes are plain per-pool balances | N/A |
 | Operator posts a bad root | Yes | Challenge window (60 seconds to 7 days, set per pool) with company veto; root total cannot decrease; leaf lists published | `test_veto_companyCanRejectWithinWindow`, `test_veto_afterWindowReverts`, `test_claim_duringChallengeWindowReverts`, `test_postRoot_totalCannotDecrease` |
 | Funds stuck | Yes | Stakes are withdrawable after `endTime + challengeWindow`; unassigned budget returns to the company through closePool; topUp rejects closed pools | `test_withdrawStake_onlyAfterEndAndWindow`, `test_closePool_refundsUnassignedBudgetOnly`, `test_topUp_revertsOnZeroUnknownOrClosed` |
-| GitHub account takeover or open redirect in OAuth | Yes | The link starts only from a wallet signature that can be used once; the OAuth state is random, one-time and expires in 10 minutes; the return path must be a same-site path; no GitHub token is stored | `web/scripts/github-link.ts` (12 checks: replay, forged signature, unknown and reused state, cancel, open redirect) |
+| GitHub account takeover or open redirect in OAuth | Yes | The OAuth state is random, one-time, expires in 10 minutes and must come back to the browser that started it (cookie); the verified account is attached only by a wallet-signed profile save from that browser, through a one-time ticket; the return path must be a same-site path; no GitHub token is stored | `web/scripts/github-link.ts` (16 checks: state cookie, reused state, cancel, open redirect, one-time ticket, one GitHub account per wallet, unlink) |
 | Secrets in task data | Yes | Redaction runs in the company's browser before upload; check answers are never returned by the API | e2e: "tasks API hides honeypots" |
 
 **Static analysis:** Not run (Slither is not installed in this environment).
@@ -266,7 +266,7 @@ pnpm run deploy     # Cloudflare Workers; set secrets with: npx wrangler secret 
 | Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
 | MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
 | Demo transactions on Fuji | ❌ Not started | Needs test USDC in two wallets; added to section 3.2 when done |
-| GitHub verification on expert profiles | 🟡 Partial | OAuth flow built and tested locally (state, replay and redirect checks); on the live site it switches on once the OAuth App credentials are set as Worker secrets |
+| GitHub verification on expert profiles | ✅ Working | Live; OAuth App set up. Tested with a scripted run (GitHub's final step simulated); a manual sign-in on the live site is still to be done |
 | Further expert identity (ORCID, zkTLS for degrees and employers) | ❌ Not started | Name, headline and skills are self-declared |
 | Data set sales to agents (x402) with royalties | ❌ Not started | `topUp` already accepts revenue into a pool |
 | Own Avalanche L1, private earnings with eERC | ❌ Not started | Roadmap |

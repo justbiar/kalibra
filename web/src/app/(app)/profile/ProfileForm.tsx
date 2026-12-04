@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
 import { useSignedPost } from "@/lib/api";
-import { useGithubLink, useProfile, type GithubLink, type Profile } from "@/lib/market";
+import { useGithubLink, usePendingGithub, useProfile, type GithubLink, type Profile } from "@/lib/market";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
@@ -31,6 +31,7 @@ export function ProfileForm() {
   const { address } = useConnection();
   const profile = useProfile(address);
   const github = useGithubLink(address);
+  const pending = usePendingGithub();
 
   if (!address) {
     return (
@@ -50,6 +51,7 @@ export function ProfileForm() {
       address={address}
       initial={profile.data ?? null}
       link={github.data?.link ?? null}
+      pending={pending.data ?? null}
       githubAvailable={github.data?.available ?? false}
     />
   );
@@ -59,11 +61,13 @@ function Form({
   address,
   initial,
   link,
+  pending,
   githubAvailable,
 }: {
   address: string;
   initial: Profile | null;
   link: GithubLink | null;
+  pending: GithubLink | null;
   githubAvailable: boolean;
 }) {
   const router = useRouter();
@@ -72,7 +76,6 @@ function Form({
   const signedPost = useSignedPost();
   const [name, setName] = useState(initial?.name ?? "");
   const [headline, setHeadline] = useState(initial?.headline ?? "");
-  const [github, setGithub] = useState(initial?.github ?? "");
   const [skills, setSkills] = useState<string[]>(initial?.expertise ?? []);
   const [custom, setCustom] = useState("");
   const [msg, setMsg] = useState("");
@@ -89,9 +92,11 @@ function Form({
         name: name.trim(),
         headline: headline.trim(),
         expertise: skills,
-        github: github.trim(),
       });
-      await qc.invalidateQueries({ queryKey: ["profile", address.toLowerCase()] });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["profile", address.toLowerCase()] }),
+        qc.invalidateQueries({ queryKey: ["github-pending"] }),
+      ]);
       if (next?.startsWith("/")) router.push(next);
       else setMsg("Profile saved.");
     } catch (e) {
@@ -107,25 +112,12 @@ function Form({
         title={initial ? "Your expert profile" : "Create your expert profile"}
         sub="Companies see this when you join their project. You fill it in once and reuse it everywhere."
       />
-      <GithubCard address={address} link={link} available={githubAvailable} next={next} />
+      <GithubCard address={address} link={link} pending={pending} available={githubAvailable} next={next} />
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
         <div className="space-y-6 rounded-2xl border border-ink/10 bg-paper p-6">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Full name">
-              <input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Ayşe Demir" />
-            </Field>
-            {link ? (
-              <Field label="GitHub">
-                <div className="field flex items-center gap-2 text-ink/70">
-                  @{link.login} <Badge tone="open">Verified</Badge>
-                </div>
-              </Field>
-            ) : (
-              <Field label="GitHub username (optional, self-reported)">
-                <input className="field" value={github} maxLength={39} onChange={(e) => setGithub(e.target.value)} placeholder="octocat" />
-              </Field>
-            )}
-          </div>
+          <Field label="Full name">
+            <input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Ayşe Demir" />
+          </Field>
           <Field label="Headline">
             <input
               className="field"
@@ -168,7 +160,7 @@ function Form({
           </div>
           <div className="flex flex-wrap items-center gap-4 border-t border-ink/10 pt-5">
             <button className="btn" disabled={!valid || saving} onClick={save}>
-              {saving ? "Saving…" : next ? "Save and continue" : "Save profile"}
+              {saving ? "Saving…" : pending ? "Save and attach GitHub" : next ? "Save and continue" : "Save profile"}
               {next && <Icon name="arrowRight" />}
             </button>
             {msg && <span className="text-sm text-ink/60">{msg}</span>}
@@ -184,7 +176,7 @@ function Form({
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate font-semibold">{name || "Your name"}</span>
-                  {link && <GithubMark className="h-3.5 w-3.5 shrink-0 text-mint" />}
+                  {(link || pending) && <GithubMark className="h-3.5 w-3.5 shrink-0 text-mint" />}
                 </div>
                 <div className="truncate font-mono text-xs text-ink/50">
                   {address.slice(0, 6)}…{address.slice(-4)}
@@ -201,8 +193,8 @@ function Form({
             </div>
           </div>
           <p className="px-1 text-xs leading-relaxed text-ink/50">
-            {link
-              ? `Your GitHub account @${link.login} is verified. Name, headline and skills are still your own claims; quality is enforced by your stake and hidden check tasks.`
+            {link || pending
+              ? `Your GitHub account @${(link ?? pending)!.login} is verified. Name, headline and skills are still your own claims; quality is enforced by your stake and hidden check tasks.`
               : "Kalibra does not verify these claims unless you connect GitHub. Quality is enforced by your stake and hidden check tasks, not by the profile."}
           </p>
         </aside>
@@ -228,27 +220,29 @@ function GithubMark({ className = "" }: { className?: string }) {
   );
 }
 
-function GithubCard({ address, link, available, next }: { address: string; link: GithubLink | null; available: boolean; next: string | null }) {
+function GithubCard({
+  address,
+  link,
+  pending,
+  available,
+  next,
+}: {
+  address: string;
+  link: GithubLink | null;
+  pending: GithubLink | null;
+  available: boolean;
+  next: string | null;
+}) {
   const params = useSearchParams();
   const qc = useQueryClient();
   const signedPost = useSignedPost();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
-  const linked = params.get("github") === "linked";
   const error = params.get("github_error");
-
-  async function connect() {
-    setBusy(true);
-    setMsg("Sign in your wallet to tie your GitHub account to this address. Signing is free.");
-    try {
-      const back = next ? `/profile?next=${encodeURIComponent(next)}` : "/profile";
-      const { url } = await signedPost<{ url: string }>("/api/github/start", "link-github", "0", { next: back });
-      window.location.assign(url);
-    } catch (e) {
-      setMsg((e as Error).message);
-      setBusy(false);
-    }
-  }
+  // A freshly verified account that differs from the attached one is shown until it is saved.
+  const shown = pending && pending.id !== link?.id ? pending : link;
+  const back = next ? `/profile?next=${encodeURIComponent(next)}` : "/profile";
+  const connectHref = `/api/github/start?next=${encodeURIComponent(back)}`;
 
   async function disconnect() {
     setBusy(true);
@@ -265,26 +259,33 @@ function GithubCard({ address, link, available, next }: { address: string; link:
 
   return (
     <div className="mb-6 flex flex-wrap items-center gap-4 rounded-2xl border border-ink/10 bg-paper p-5">
-      {link ? (
+      {shown ? (
         <>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={link.avatarUrl} alt="" className="h-12 w-12 rounded-full" />
+          <img src={shown.avatarUrl} alt="" className="h-12 w-12 rounded-full" />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <a href={link.profileUrl} target="_blank" rel="noreferrer" className="font-semibold hover:underline">
-                @{link.login}
+              <a href={shown.profileUrl} target="_blank" rel="noreferrer" className="font-semibold hover:underline">
+                @{shown.login}
               </a>
               <Badge tone="open">
                 <Icon name="check" className="h-3 w-3" /> GitHub verified
               </Badge>
+              {shown === pending && <Badge tone="warn">Save your profile to attach it</Badge>}
             </div>
             <div className="mt-0.5 text-xs text-ink/55">
-              On GitHub since {new Date(link.accountCreatedAt).getFullYear()} · {link.publicRepos} public repos · {link.followers} followers
+              On GitHub since {new Date(shown.accountCreatedAt).getFullYear()} · {shown.publicRepos} public repos · {shown.followers} followers
             </div>
           </div>
-          <button className="btn-ghost" disabled={busy} onClick={disconnect}>
-            {busy ? "Working…" : "Disconnect"}
-          </button>
+          {shown === link ? (
+            <button className="btn-ghost" disabled={busy} onClick={disconnect}>
+              {busy ? "Working…" : "Disconnect"}
+            </button>
+          ) : (
+            <a className="btn-ghost" href={connectHref}>
+              Use another account
+            </a>
+          )}
         </>
       ) : (
         <>
@@ -296,20 +297,23 @@ function GithubCard({ address, link, available, next }: { address: string; link:
             <div className="mt-0.5 text-xs text-ink/55">
               {available
                 ? "Companies see a verified badge with your account age and public work. We read only your public profile and keep no token."
-                : "GitHub verification is not switched on for this deployment yet. You can still enter a username below."}
+                : "GitHub verification is not switched on for this deployment yet."}
             </div>
           </div>
-          <button className="btn" disabled={!available || busy} onClick={connect}>
-            <GithubMark className="h-4 w-4" />
-            {busy ? "Opening GitHub…" : "Connect GitHub"}
-          </button>
+          {available ? (
+            <a className="btn" href={connectHref}>
+              <GithubMark className="h-4 w-4" />
+              Connect GitHub
+            </a>
+          ) : (
+            <button className="btn" disabled>
+              <GithubMark className="h-4 w-4" />
+              Connect GitHub
+            </button>
+          )}
         </>
       )}
-      {(msg || error || (linked && link)) && (
-        <p className={`w-full text-sm ${error ? "text-flame" : "text-ink/60"}`}>
-          {error ? `GitHub: ${error}` : msg || "GitHub account verified."}
-        </p>
-      )}
+      {(msg || error) && <p className={`w-full text-sm ${error ? "text-flame" : "text-ink/60"}`}>{error ? `GitHub: ${error}` : msg}</p>}
     </div>
   );
 }
