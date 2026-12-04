@@ -28,7 +28,7 @@ export default function Home() {
             <span className="text-flame">Paid on chain.</span>
           </h1>
           <p className="max-w-xl text-lg text-ink/70">
-            Kalibra is a decentralized RLHF and data labeling market. Budgets sit in USDC escrow, experts stake on their
+            Kalibra is a decentralized RLHF (reinforcement learning from human feedback: experts rate AI answers to train the model) and data labeling market. Budgets sit in USDC escrow, experts stake on their
             own quality, and every payout is verifiable on Avalanche.
           </p>
           <div className="flex flex-wrap gap-3">

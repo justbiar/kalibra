@@ -58,7 +58,7 @@ const SLIDES: ReactNode[] = [
           Kali<span className="text-flame">bra</span>
         </h1>
         <p className="max-w-[640px] text-[30px] leading-snug text-ink/80">
-          Yapay zekâyı eğiten uzmanlar için USDC ile ödenen, merkeziyetsiz bir RLHF ve veri etiketleme pazarı.
+          Yapay zekâyı eğiten uzmanlar için USDC ile ödenen, merkeziyetsiz bir RLHF (insan geri bildirimiyle model eğitimi: uzmanlar AI cevaplarını puanlar) ve veri etiketleme pazarı.
         </p>
         <div className="space-y-1 text-[20px] text-ink/60">
           <div className="font-semibold text-ink">Biar</div>
@@ -90,7 +90,7 @@ const SLIDES: ReactNode[] = [
       {[
         ["Geç, şeffaf olmayan ödeme", "Etiketleme platformları kendi takvimiyle öder; uzman kazancının nasıl hesaplandığını göremez."],
         ["Gerekçesiz dondurulan hesaplar", "Tek bir işaret aylarca kazancı kilitleyebilir; itiraz yolu ve kayıt yok."],
-        ["Veride bot ve özensiz cevap", "Şirketler RLHF verisine para öder, karşılığında modeli bozan otomatik cevaplar alır."],
+        ["Veride bot ve özensiz cevap", "Şirketler uzman geri bildirimine para öder, karşılığında modeli bozan otomatik cevaplar alır."],
       ].map(([t, b]) => (
         <div key={t} className="halftone-soft space-y-3 rounded-[1.5rem] bg-paper p-7">
           <div className="text-[24px] font-semibold leading-tight">{t}</div>
@@ -245,7 +245,7 @@ const SLIDES: ReactNode[] = [
     <H1 className="!text-[84px]">Kim öder, ne için, ne kadar</H1>
     <div className="mt-auto grid grid-cols-3 gap-4">
       {[
-        ["Kim öder", "Şirketler", "RLHF ve etiketleme verisi alan AI ekipleri"],
+        ["Kim öder", "Şirketler", "Modelini uzman geri bildirimiyle eğiten AI ekipleri"],
         ["Ne için", "Proje bütçesi", "Escrow’a yatırılan her proje"],
         ["Ne kadar", "%2,5", "Yatırımda alınır (kontratta tavan %10). Uzman kazancının %100’ünü alır."],
       ].map(([k, big, sub], i) => (

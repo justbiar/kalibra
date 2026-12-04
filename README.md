@@ -1,6 +1,6 @@
 # Kalibra
 
-**A decentralized RLHF and AI data-labeling market on Avalanche: companies lock USDC for a labeling project, domain experts stake to join, and payouts are claimed onchain against a Merkle root the company can veto.**
+**A decentralized RLHF (reinforcement learning from human feedback: experts rate AI answers to train the model) and AI data-labeling market on Avalanche: companies lock USDC for a labeling project, domain experts stake to join, and payouts are claimed onchain against a Merkle root the company can veto.**
 
 ---
 
