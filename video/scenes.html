@@ -64,8 +64,8 @@
     </div>
   </div>
   <div class="a" data-at="4:0.1" style="position:absolute;left:0;right:0;top:330px;text-align:center;">
-    <div class="kicker">Peki</div>
-    <div class="display" style="font-size:132px;margin-top:22px;">Uzman, emeğini<br>nasıl <span style="color:var(--flame)">kanıtlar?</span></div>
+    <div class="kicker">Ama</div>
+    <div class="display" style="font-size:132px;margin-top:22px;">Pazar dev.<br>Kurallar <span style="color:var(--flame)">kapalı.</span></div>
   </div>
 </section>
 
@@ -120,10 +120,8 @@
   <div style="position:absolute;left:150px;top:810px;display:flex;gap:14px;align-items:center;" id="checks">
     <div class="kicker a" data-at="3:0" style="margin-right:18px;">Görevler</div>
   </div>
-  <div class="card a" data-at="3:0.8" style="position:absolute;right:150px;top:740px;padding:26px 34px;width:480px;">
-    <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:25px;">Kontrol isabeti</span><span class="num" id="acc" style="font-size:54px;color:var(--flame);">100%</span></div>
-    <div style="height:14px;border-radius:9px;background:rgba(11,10,12,.08);margin-top:12px;position:relative;overflow:hidden;"><div id="accbar" style="position:absolute;inset:0;width:100%;background:var(--mint);"></div><div style="position:absolute;left:80%;top:0;bottom:0;width:3px;background:var(--ink);"></div></div>
-    <div id="slash" style="font-size:22px;margin-top:12px;color:rgba(11,10,12,.6);">%80 altı: stake zincirde kanıtla kesilir</div>
+  <div class="card a" data-at="3:1.8" style="position:absolute;right:150px;top:770px;padding:26px 34px;width:480px;">
+    <div id="slash" style="font-size:26px;color:var(--flame);"><b>✗ Kontrol sorusu yanlış</b><br><span style="color:rgba(11,10,12,.6);font-size:22px;">stake, zincirdeki kanıtla kesilir</span></div>
   </div>
 </section>
 
@@ -150,16 +148,18 @@
 <section class="scene" id="s5-expert">
   <div style="position:absolute;left:130px;top:150px;width:520px;">
     <div class="kicker a" data-at="0:0">Uzman</div>
-    <div class="display a" data-at="0:0.2" style="font-size:100px;margin-top:16px;">Seç, çöz,<br>stake et,<br>çalış.</div>
-    <div class="a" data-at="1:0" style="margin-top:46px;display:flex;flex-direction:column;gap:16px;">
+    <div class="display a" data-at="0:0.2" style="font-size:92px;margin-top:16px;">Doğrula,<br>çöz,<br>stake et,<br>çalış.</div>
+    <div class="a" data-at="2:0" style="margin-top:46px;display:flex;flex-direction:column;gap:16px;">
       <span class="pill" style="background:var(--paper);">1 USDC / cevap</span>
       <span class="pill" style="background:#e6e2fd;color:var(--violet);">9 USDC / saat</span>
     </div>
   </div>
-  <div class="shot a" data-at="0:0" data-out="0:2.6" data-crop="440 240 1000  450 260 960" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/explore.png"></div>
-  <div class="shot a" data-at="0:2.4" data-out="1:0" data-crop="1228 40 700  1236 120 640" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/pool9-expert.png"></div>
-  <div class="shot a" data-at="1:0" data-crop="360 20 1520  380 40 1180" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/work.png"></div>
-  <div class="label a" data-at="1:0.8" style="left:720px;top:96px;">Zaman çizelgesi · sadece <b>aktif</b> süre sayılır</div>
+  <div class="shot a" data-at="0:0.4" data-out="1:0" data-crop="450 140 1320  470 150 1000" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/profile.png"></div>
+  <div class="label a" data-at="0:2.2" data-out="1:0" style="left:720px;top:96px;">Ana sitede gerçek <b>GitHub / ORCID</b> girişi · demoda simüle</div>
+  <div class="shot a" data-at="1:0" data-out="1:2.6" data-crop="440 240 1000  450 260 960" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/explore.png"></div>
+  <div class="shot a" data-at="1:2.4" data-out="2:0" data-crop="1228 40 700  1236 120 640" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/pool9-expert.png"></div>
+  <div class="shot a" data-at="2:0" data-crop="360 20 1520  380 40 1180" style="left:720px;top:150px;width:1080px;height:675px;"><img src="shots/work.png"></div>
+  <div class="label a" data-at="2:0.8" style="left:720px;top:96px;">Zaman çizelgesi · sadece <b>aktif</b> süre sayılır</div>
 </section>
 
 <!-- S6 time -->
@@ -302,13 +302,6 @@ function render(t) {
     }
     s.spans.forEach(([a, b], i) => { if (lt >= a - 0.05 && lt <= b + 0.2) sub = s.lines[i]; });
     if (s.id === "s3-solution") {
-      const k = clamp((lt - at(s, "3:1.6")) / 2.2);
-      const acc = Math.round(100 - 33 * k);
-      document.getElementById("acc").textContent = acc + "%";
-      const bar = document.getElementById("accbar");
-      bar.style.width = acc + "%";
-      bar.style.background = acc < 80 ? "var(--flame)" : "var(--mint)";
-      document.getElementById("slash").style.color = acc < 80 ? "var(--flame)" : "rgba(11,10,12,.6)";
       const shown = lt > at(s, "3:1.4");
       document.querySelectorAll(".chip").forEach((c) => {
         c.textContent = shown ? c.dataset.mark : "■";

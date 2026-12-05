@@ -72,4 +72,14 @@ if (want("expert")) {
   await wait(4000);
   await save("work");
 }
+if (want("profile")) {
+  // Demo site: GitHub and ORCID links are simulated and labelled so on the page.
+  await as("expert", `${DEMO}/profile`, 8000);
+  for (const label of ["GitHub doğrula (demo)", "ORCID doğrula (demo)"]) {
+    try { await b.click(label); await wait(5000); } catch { console.log("already linked:", label); }
+  }
+  await b.eval(`(() => { const h = [...document.querySelectorAll("h2, h3")].find(e => /GitHub|ORCID/.test(e.textContent)); h?.scrollIntoView({block:"center"}); return !!h; })()`);
+  await wait(1200);
+  await save("profile");
+}
 await b.close();

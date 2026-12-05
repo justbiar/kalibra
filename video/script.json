@@ -5,69 +5,157 @@
     {
       "id": "s1-market",
       "lines": [
-        ["[excited] İnternetteki herkese açık veri bitmek üzere.", "İnternetteki herkese açık veri bitmek üzere."],
-        ["Bu yüzden yapay zekâ şirketleri artık uzmanların geri bildirimine milyarlarca dolar ödüyor.", "Bu yüzden yapay zekâ şirketleri artık uzmanların geri bildirimine milyarlarca dolar ödüyor."],
-        ["Meta, Outlier'ın sahibi Scale AI'ın yüzde kırk dokuzu için on dört milyar dolar ödedi.", "Meta, Outlier'ın sahibi Scale AI'ın yüzde 49'u için 14 milyar dolar ödedi."],
-        ["Mercor'un değeri yirmi milyar dolara çıktı.", "Mercor'un değeri 20 milyar dolara çıktı."],
-        ["[curious] Peki bu işi yapan uzman, emeğinin karşılığını nasıl kanıtlar?", "Peki bu işi yapan uzman, emeğinin karşılığını nasıl kanıtlar?"]
+        [
+          "İnternetteki herkese açık veri bitmek üzere.",
+          "İnternetteki herkese açık veri bitmek üzere."
+        ],
+        [
+          "Yapay zekâ şirketleri artık modellerini uzmanların geri bildirimiyle eğitiyor ve buna milyarlarca dolar ödüyor.",
+          "Yapay zekâ şirketleri artık modellerini uzmanların geri bildirimiyle eğitiyor ve buna milyarlarca dolar ödüyor."
+        ],
+        [
+          "Meta, Outlier'ın sahibi Scale AI'ın yüzde kırk dokuzu için on dört milyar dolar ödedi.",
+          "Meta, Outlier'ın sahibi Scale AI'ın yüzde 49'u için 14 milyar dolar ödedi."
+        ],
+        [
+          "Mercor'un değeri yirmi milyar dolara çıktı.",
+          "Mercor'un değeri 20 milyar dolara çıktı."
+        ],
+        [
+          "Ama bu dev pazar hâlâ kapalı kapılar ardında işliyor.",
+          "Ama bu dev pazar hâlâ kapalı kapılar ardında işliyor."
+        ]
       ]
     },
     {
       "id": "s2-problem",
       "lines": [
-        ["Bugün ödemeye platform karar veriyor.", "Bugün ödemeye platform karar veriyor."],
-        ["Çalışılan saat, bir tarayıcı eklentisinin söylediği kadar.", "Çalışılan saat, bir tarayıcı eklentisinin söylediği kadar."],
-        ["Şirket ise parasının hangi etikete gittiğini göremiyor.", "Şirket ise parasının hangi etikete gittiğini göremiyor."]
+        [
+          "Bugün ödemeye platform karar veriyor.",
+          "Bugün ödemeye platform karar veriyor."
+        ],
+        [
+          "Çalışılan saat, bir tarayıcı eklentisinin söylediği kadar.",
+          "Çalışılan saat, bir tarayıcı eklentisinin söylediği kadar."
+        ],
+        [
+          "Şirket ise parasının hangi etikete gittiğini göremiyor.",
+          "Şirket ise parasının hangi etikete gittiğini göremiyor."
+        ]
       ]
     },
     {
       "id": "s3-solution",
       "lines": [
-        ["[confident] Kalibra bu pazarı Avalanche'a taşıyor.", "Kalibra bu pazarı Avalanche'a taşıyor."],
-        ["Şirket bütçeyi iş başlamadan USDC olarak escrow'a kilitler.", "Şirket bütçeyi iş başlamadan USDC olarak escrow'a kilitler."],
-        ["Uzman ücretsiz yetkinlik testini geçer ve stake eder.", "Uzman ücretsiz yetkinlik testini geçer ve stake eder."],
-        ["Gizli kontrol sorularında isabeti yüzde seksenin altına düşerse, stake'i zincirdeki kanıtla kesilir.", "Gizli kontrol sorularında isabeti %80'in altına düşerse, stake'i zincirdeki kanıtla kesilir."]
+        [
+          "Kalibra bu pazarı Avalanche'a taşıyor.",
+          "Kalibra bu pazarı Avalanche'a taşıyor."
+        ],
+        [
+          "Şirket bütçeyi iş başlamadan escrow'a kilitler.",
+          "Şirket bütçeyi iş başlamadan USDC olarak escrow'a kilitler."
+        ],
+        [
+          "Uzman ücretsiz yetkinlik testini geçer ve stake eder.",
+          "Uzman ücretsiz yetkinlik testini geçer ve stake eder."
+        ],
+        [
+          "Gizli kontrol sorularını yanlış cevaplayanın stake'i, zincirdeki kanıtla kesilir.",
+          "Gizli kontrol sorularını yanlış cevaplayanın stake'i, zincirdeki kanıtla kesilir."
+        ]
       ]
     },
     {
       "id": "s4-company",
       "lines": [
-        ["Şirket projesini üç yoldan açar.", "Şirket projesini üç yoldan açar."],
-        ["Kalibra AI ile konuşur: AI birkaç soru sorar; görevleri, kontrol sorularını, yetkinlik testini ve bütçeyi hazırlar.", "Kalibra AI ile konuşur: AI birkaç soru sorar; görevleri, kontrol sorularını, yetkinlik testini ve bütçeyi hazırlar."],
-        ["Ya da Claude'u MCP ile bağlar, taslağı oradan gönderir.", "Ya da Claude'u MCP ile bağlar, taslağı oradan gönderir."],
-        ["İsterse her şeyi formla kendisi yazar.", "İsterse her şeyi formla kendisi yazar."],
-        ["Alan adını doğrular, ilanında onaylı rozet çıkar.", "Alan adını doğrular, ilanında onaylı rozet çıkar."]
+        [
+          "Şirket projesini üç yoldan açar.",
+          "Şirket projesini üç yoldan açar."
+        ],
+        [
+          "Kalibra AI ile konuşur: AI birkaç soru sorar; görevleri, kontrol sorularını, yetkinlik testini ve bütçeyi hazırlar.",
+          "Kalibra AI ile konuşur: AI birkaç soru sorar; görevleri, kontrol sorularını, yetkinlik testini ve bütçeyi hazırlar."
+        ],
+        [
+          "Ya da Claude'u MCP ile bağlar, taslağı oradan gönderir.",
+          "Ya da Claude'u MCP ile bağlar, taslağı oradan gönderir."
+        ],
+        [
+          "İsterse her şeyi formla kendisi yazar.",
+          "İsterse her şeyi formla kendisi yazar."
+        ],
+        [
+          "Alan adını doğrular, ilanında onaylı rozet çıkar.",
+          "Alan adını doğrular, ilanında onaylı rozet çıkar."
+        ]
       ]
     },
     {
       "id": "s5-expert",
       "lines": [
-        ["Uzman ilanı seçer, testi çözer, stake eder ve çalışmaya başlar.", "Uzman ilanı seçer, testi çözer, stake eder ve çalışmaya başlar."],
-        ["Ödeme cevap başına ya da saat başına; hangisi olacağını Kalibra AI önerir.", "Ödeme cevap başına ya da saat başına; hangisi olacağını Kalibra AI önerir."]
+        [
+          "Uzman GitHub ya da ORCID hesabını bağlar; şirket ilanını yalnızca doğrulanmış uzmanlara açabilir.",
+          "Uzman GitHub ya da ORCID hesabını bağlar; şirket ilanını yalnızca doğrulanmış uzmanlara açabilir."
+        ],
+        [
+          "Uzman ilanı seçer, testi çözer, stake eder ve çalışmaya başlar.",
+          "Uzman ilanı seçer, testi çözer, stake eder ve çalışmaya başlar."
+        ],
+        [
+          "Ödeme cevap başına ya da saat başına; hangisi olacağını Kalibra AI önerir.",
+          "Ödeme cevap başına ya da saat başına; hangisi olacağını Kalibra AI önerir."
+        ]
       ]
     },
     {
       "id": "s6-time",
       "lines": [
-        ["[curious] Saatlik işte asıl soru şu: kim gerçekten ne kadar çalıştı?", "Saatlik işte asıl soru şu: kim gerçekten ne kadar çalıştı?"],
-        ["Canlı testimizde tarayıcı yirmi altı dakika iddia etti.", "Canlı testimizde tarayıcı 26 dakika iddia etti."],
-        ["Sunucu saati yalnızca yirmi saniye gördü ve süreyi buna indirdi.", "Sunucu saati yalnızca 20 saniye gördü ve süreyi buna indirdi."],
-        ["Pencerenin iki ucundaki Fuji blokları da kayıtlı; herkes zincirden kontrol edebilir.", "Pencerenin iki ucundaki Fuji blokları da kayıtlı; herkes zincirden kontrol edebilir."]
+        [
+          "[curious] Saatlik işte asıl soru şu: kim gerçekten ne kadar çalıştı?",
+          "Saatlik işte asıl soru şu: kim gerçekten ne kadar çalıştı?"
+        ],
+        [
+          "Canlı testimizde tarayıcı yirmi altı dakika iddia etti.",
+          "Canlı testimizde tarayıcı 26 dakika iddia etti."
+        ],
+        [
+          "Sunucu saati yalnızca yirmi saniye gördü ve süreyi buna indirdi.",
+          "Sunucu saati yalnızca 20 saniye gördü ve süreyi buna indirdi."
+        ],
+        [
+          "Pencerenin iki ucundaki Fuji blokları da kayıtlı; herkes zincirden kontrol edebilir.",
+          "Pencerenin iki ucundaki Fuji blokları da kayıtlı; herkes zincirden kontrol edebilir."
+        ]
       ]
     },
     {
       "id": "s7-payout",
       "lines": [
-        ["Dönem sonunda kazançlar bir Merkle köküyle kontrata yazılır.", "Dönem sonunda kazançlar bir Merkle köküyle kontrata yazılır."],
-        ["Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder.", "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder."],
-        ["Uzman, USDC'sini kanıtıyla kendisi çeker.", "Uzman, USDC'sini kanıtıyla kendisi çeker."]
+        [
+          "Dönem sonunda kazançlar bir Merkle köküyle kontrata yazılır.",
+          "Dönem sonunda kazançlar bir Merkle köküyle kontrata yazılır."
+        ],
+        [
+          "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder.",
+          "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder."
+        ],
+        [
+          "Uzman kazancını, kanıtıyla kendisi çeker.",
+          "Uzman kazancını, kanıtıyla kendisi çeker."
+        ]
       ]
     },
     {
       "id": "s8-avalanche",
       "lines": [
-        ["Kalibra, Fuji C-Chain'de Circle USDC ile ve gas'ı KALI olan kendi Avalanche L1'inde canlı.", "Kalibra, Fuji C-Chain'de Circle USDC ile ve gas'ı KALI olan kendi Avalanche L1'inde canlı."],
-        ["[warm] Kalibra: uzmanlığa adil ödeme, zincirde kanıtla.", "Kalibra: uzmanlığa adil ödeme, zincirde kanıtla."]
+        [
+          "Kalibra, Fuji C-Chain'de Circle USDC ile ve kendi Avalanche L1'inde canlı.",
+          "Kalibra, Fuji C-Chain'de Circle USDC ile ve kendi Avalanche L1'inde canlı."
+        ],
+        [
+          "Kalibra: uzmanlığa adil ödeme, zincirde kanıtla.",
+          "Kalibra: uzmanlığa adil ödeme, zincirde kanıtla."
+        ]
       ]
     }
   ]

@@ -11,20 +11,7 @@ KEY = re.search(r"^ELEVENLABS_API_KEY=\s*['\"]?([^'\"\s]+)", (ROOT.parent / ".en
 script = json.loads((ROOT / "script.json").read_text())
 GAP = 0.22  # seconds between lines
 
-# How the voice should say English terms and abbreviations. Subtitles keep the original spelling.
-SAY = [
-    ("Kalibra AI", "Kalibra Eyay"), ("Scale AI'ın", "Skeyl Eyay'ın"), ("AI ", "Eyay "),
-    ("Outlier'ın", "Autlayır'ın"), ("Mercor'un", "Mörkor'un"), ("Claude'u", "Klod'u"), ("MCP", "Em Si Pi"),
-    ("Avalanche'a", "Avalanş'a"), ("Avalanche", "Avalanş"), ("C-Chain'de", "Si Çeyn'de"), ("L1'inde", "El Van'ında"),
-    ("Fuji", "Fuci"), ("USDC'sini", "Yu Es Di Si'sini"), ("USDC", "Yu Es Di Si"), ("Circle", "Sörkıl"),
-    ("escrow'a", "eskrova"), ("stake'i", "steyki"), ("stake eder", "steyk eder"), ("Merkle", "Mörkıl"),
-    ("KALI", "Kali"), ("gas'ı", "gazı"),
-]
-
-def spoken(t: str) -> str:
-    for a, b in SAY:
-        t = t.replace(a, b)
-    return t
+from tts_say import spoken  # noqa: E402
 
 def duration(p: Path) -> float:
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(p)], capture_output=True, text=True)
