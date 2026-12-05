@@ -14,6 +14,8 @@ import type { Access } from "../src/lib/access.ts";
 
 const app = process.argv[2] ?? "https://kalibra-demo.selfbiar.workers.dev";
 // Defaults: the kalibra-demo deployment on Fuji. For Kalibra L1 set SEED_POOL, SEED_USDC, SEED_RPC and SEED_CHAIN_ID.
+// For the main site (Circle USDC, no mint): SEED_POOL=<main pool> SEED_USDC=0x5425890298aed601595a70AB815c96711a31Bc65
+//   SEED_NO_MINT=1 SEED_DEPOSIT=5 SEED_RATE=0.5 SEED_COMPANY="Kalibra Labs (sample)"; the operator must hold the USDC.
 const POOL = (process.env.SEED_POOL || "0x7bba598a6Ae37eC430E5c579023fFC88259F4CC5") as Address;
 const USDC = (process.env.SEED_USDC || "0x9e1eB567330949E8AA709309fbCc67e5e405560A") as Address;
 const RPC = process.env.SEED_RPC || "https://api.avax-test.network/ext/bc/C/rpc";
@@ -150,9 +152,10 @@ const PROJECTS: Project[] = [
   },
 ];
 
-const DEPOSIT = parseUnits("50", 6);
-const RATE = parseUnits("1", 6);
-const MIN_STAKE = parseUnits("2", 6);
+const DEPOSIT = parseUnits(process.env.SEED_DEPOSIT || "50", 6);
+const RATE = parseUnits(process.env.SEED_RATE || "1", 6);
+const MIN_STAKE = parseUnits(process.env.SEED_STAKE || "2", 6);
+const COMPANY = process.env.SEED_COMPANY || "Kalibra Demo Labs";
 
 async function send(req: Parameters<typeof wallet.writeContract>[0]) {
   const hash = await wallet.writeContract(req);
@@ -162,7 +165,11 @@ async function send(req: Parameters<typeof wallet.writeContract>[0]) {
 }
 
 console.log("operator", account.address);
-await send({ address: USDC, abi: mintAbi, functionName: "mint", args: [account.address, DEPOSIT * BigInt(PROJECTS.length)] } as never);
+if (!process.env.SEED_NO_MINT) {
+  await send({ address: USDC, abi: mintAbi, functionName: "mint", args: [account.address, DEPOSIT * BigInt(PROJECTS.length)] } as never);
+}
+const have = await pub.readContract({ address: USDC, abi: erc20Abi, functionName: "balanceOf", args: [account.address] });
+if (have < DEPOSIT * BigInt(PROJECTS.length)) throw new Error(`operator holds ${have} USDC units, needs ${DEPOSIT * BigInt(PROJECTS.length)}`);
 await send({ address: USDC, abi: erc20Abi, functionName: "approve", args: [POOL, DEPOSIT * BigInt(PROJECTS.length)] } as never);
 
 for (const p of PROJECTS) {
@@ -184,7 +191,7 @@ for (const p of PROJECTS) {
       description: p.description,
       category: p.category,
       requirements: p.requirements,
-      companyName: "Kalibra Demo Labs",
+      companyName: COMPANY,
       access: p.access,
     },
     ratePerTask: RATE.toString(),
