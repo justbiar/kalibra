@@ -62,6 +62,7 @@ The first rows ran on KalibraPool v2 (slashing by proof, limited veto). The rows
 
 | What happens | Network | Explorer link |
 |---|---|---|
+| KalibraPool v2, main site: the operator posts three sample projects funded with 6 Circle USDC each: open to everyone (#1), GitHub only (#2), ORCID only (#3) | Avalanche Fuji (43113) | [createPool #1](https://testnet.snowtrace.io/tx/0x20a3e1e7f61fc818dd5ba257b40877b148b0b1e1a0236a1db3c2bb02cc2c75ea) · [#2](https://testnet.snowtrace.io/tx/0x099d6041140501b5bee45ffda1d1c4b69f6ba7f9d631d19ed19d76a72de4e616) · [#3](https://testnet.snowtrace.io/tx/0xa6ec7104eb0e82b27526d850f8e04477b2a6432df48460ac9a2d097d815c925b) |
 | KalibraPool v2, demo site: a test project with one hidden check task; two experts stake 2 Demo USDC each | Avalanche Fuji (43113) | [createPool](https://testnet.snowtrace.io/tx/0xa8040efdf78f851b33591ff0e30e34e1675da2a4d98ab06e49f8f133c0a92ef1) · [stake](https://testnet.snowtrace.io/tx/0xc90f1fa4899919c0a5ada199ffb4fa56e9356f1f206daa2764dc6e3196a1bbe6) |
 | v2, demo site: an expert (not the company) settles. The cheater who got the check task wrong is slashed by proof: the contract checks the committed check answer against the cheater's own signed answer | Avalanche Fuji (43113) | [slash](https://testnet.snowtrace.io/tx/0xac0d97edac30d030274cf30c82adbd614e41075bfb246877c7af60aba94e9cae) · [postRoot](https://testnet.snowtrace.io/tx/0xeccf1793e6fb3f1becc7b10bebea079611a86d40feaf7e1493263db02ec2fb1f) |
 | v2, demo site: the honest expert claims 2 Demo USDC after the challenge window | Avalanche Fuji (43113) | [claim](https://testnet.snowtrace.io/tx/0x2b45205bad078dc56be23f9d0a7a4227eebf02509d2ba87c5326967435ac7415) |
@@ -374,7 +375,7 @@ pnpm run deploy:demo  # the demo site (wrangler env "demo", own D1, demo pool an
 | Kalibra AI project assistant | ✅ Working | Live through OpenRouter |
 | Claude task generator | 🟡 Partial | Code done and tested; off on the live site until `ANTHROPIC_API_KEY` is set |
 | MCP server (`/api/mcp`) | ✅ Working | Live; five tools |
-| Demo transactions on Fuji | 🟡 Partial | Full v2 flow recorded on the demo deployment with Demo USDC; the main site's v2 pool has no project yet (the v1 pool recorded a `createPool` with Circle USDC) |
+| Demo transactions on Fuji | ✅ Yes | Full v2 flow recorded on the demo deployment with Demo USDC; the main site's v2 pool holds three sample projects funded with Circle USDC (section 3.2) |
 | Demo site without a wallet | ✅ Working | Burner wallets in the browser, faucet for gas and Demo USDC, ready expert profile, prefilled project form, three sample projects; tested end to end |
 | Who can join a project (open, verified GitHub, verified ORCID) | ✅ Working | Chosen by the company when posting; enforced by the API when answers are submitted and by the apply panel before staking. The contract does not know the rule, so an unverified wallet can still stake directly on chain, but its answers are refused (its stake is returned after the project ends) |
 | GitHub verification on expert profiles | ✅ Working | Live; tested with a real sign-in on the live site and a scripted run of the failure paths |

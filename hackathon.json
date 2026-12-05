@@ -118,6 +118,21 @@
   ],
   "demoTransactions": [
     {
+      "what": "v2, main site: the operator posts sample project #1 (open to everyone) funded with 6 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0x20a3e1e7f61fc818dd5ba257b40877b148b0b1e1a0236a1db3c2bb02cc2c75ea"
+    },
+    {
+      "what": "v2, main site: the operator posts sample project #2 (GitHub only) funded with 6 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0x099d6041140501b5bee45ffda1d1c4b69f6ba7f9d631d19ed19d76a72de4e616"
+    },
+    {
+      "what": "v2, main site: the operator posts sample project #3 (ORCID only) funded with 6 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0xa6ec7104eb0e82b27526d850f8e04477b2a6432df48460ac9a2d097d815c925b"
+    },
+    {
       "what": "KalibraPool v2, demo site: a test project with one hidden check task is created (createPool)",
       "chainId": 43113,
       "txHash": "0xa8040efdf78f851b33591ff0e30e34e1675da2a4d98ab06e49f8f133c0a92ef1"
