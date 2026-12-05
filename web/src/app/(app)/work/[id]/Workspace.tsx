@@ -407,8 +407,8 @@ function Timesheet({ ms, rate, paused, onToggle }: { ms: number; rate: string; p
         <div className="font-mono text-3xl font-semibold tabular-nums">{clock}</div>
         <div className="text-xs text-ink/55">
           {tx(
-            `≈ ${earned.toFixed(2)} USDC. Only active time counts: tab visible, input in the last 10 s, at most 10 min per answer.`,
-            `≈ ${earned.toFixed(2)} USDC. Sadece aktif süre sayılır: sekme açık, son 10 sn içinde hareket, cevap başına en fazla 10 dk.`,
+            `≈ ${earned.toFixed(2)} USDC. Only active time counts: tab visible, input in the last 30 s, at most 10 min per answer.`,
+            `≈ ${earned.toFixed(2)} USDC. Sadece aktif süre sayılır: sekme açık, son 30 sn içinde hareket, cevap başına en fazla 10 dk.`,
           )}
         </div>
       </div>

@@ -141,14 +141,15 @@ const SLIDES: ReactNode[] = [
   // 03 Solution
   <Frame key="solution" n="03 · Çözüm" meta="Innovation & Originality · README §6">
     <div className="grid h-full grid-cols-[1.05fr_1fr] gap-12">
-      <div className="space-y-9">
-        <H1 className="!text-[84px]">
+      <div className="space-y-7">
+        <H1 className="!text-[64px]">
           KALIBRA: ödeme <span className="text-flame">kontratta</span>, kalite <span className="text-flame">stake’te</span>.
         </H1>
-        <ul className="space-y-5 text-[23px]">
+        <ul className="space-y-3 text-[20px]">
           {[
             "Şirket bütçeyi iş başlamadan USDC escrow’a kilitler.",
-            "Uzman katılmak için stake eder; gizli kontrol görevlerinde isabeti %80’in altına düşerse stake’i kesilir.",
+            "Uzman ücretsiz yetkinlik testini geçip stake eder; kontrol görevlerinde isabeti %80’in altına düşerse stake’i kesilir.",
+            "Ödeme cevap başına ya da aktif çalışma saati başına; türünü Kalibra AI seçer.",
             "Her ödeme onchain Merkle root; uzman USDC’yi kendisi claim eder.",
           ].map((t) => (
             <li key={t} className="flex gap-3">

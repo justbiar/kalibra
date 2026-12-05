@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 
-const IDLE_AFTER_MS = 10_000;
+const IDLE_AFTER_MS = 30_000;
 const TICK_MS = 250;
 
 /**
  * Counts time the user is actually working on the current task: the tab is visible and there was
- * mouse, keyboard, scroll or touch input in the last 10 seconds. Resets when `key` changes; stops while `paused`.
+ * mouse, keyboard, scroll or touch input in the last 30 seconds. Resets when `key` changes; stops while `paused`.
  * An auxiliary anti-bot signal only; the real protection is stake + honeypots.
  */
 export function useActiveTime(key: string, paused = false) {
