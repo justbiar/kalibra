@@ -216,7 +216,7 @@ const SLIDES: ReactNode[] = [
         <span className="text-flame">Kendi parası ortadayken değil.</span>
       </div>
       <div className="text-[16px] leading-snug text-ink/75">
-        Bugün hileci banlanır, yeni hesapla döner; kaybı yok. Kalibra’da uzman kendi USDC’sini stake eder. Gizli kontrol görevinde hile yaparsa stake’i kesilir ve bütçeye döner. Kanıt, kendi imzaladığı cevap: zincirde, herkes kontrol eder.
+        Bugün hileci banlanır, yeni hesapla döner; kaybı yok. Kalibra’da uzman kendi USDC’sini stake eder. Gizli kontrol görevinde hile yaparsa stake’i kesilir ve bütçeye döner. Kanıt, cevaplarına attığı imza: gönderim başına tek imza, gas ödemeden.
       </div>
     </div>
   </Frame>,
@@ -292,6 +292,7 @@ const SLIDES: ReactNode[] = [
         <Chip>Next.js 16 · Cloudflare Workers</Chip>
         <Chip>wagmi · viem</Chip>
         <Chip>Tarayıcıda redaksiyon</Chip>
+        <Chip>Cevap imzası: gönderim başına 1, gas yok</Chip>
       </div>
       <div className="text-[28px] text-ink/40">⇄</div>
       <div className="space-y-2.5 rounded-[1.5rem] bg-paper p-5">
