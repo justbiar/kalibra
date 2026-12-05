@@ -39,6 +39,59 @@ export default async function Home() {
         </div>
       </section>
 
+      {/* Real product or demo: only on the main site, which links to the demo deployment */}
+      {process.env.NEXT_PUBLIC_DEMO_MODE !== "1" && process.env.NEXT_PUBLIC_DEMO_URL && (
+        <section id="try" className="scroll-mt-24 space-y-8">
+          <div className="space-y-3">
+            <p className="eyebrow text-ink/60">{d.tryEyebrow}</p>
+            <h2 className="display text-[clamp(2.4rem,5vw,4rem)] uppercase">{d.tryTitle}</h2>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="flex flex-col gap-5 rounded-[var(--radius-card)] bg-ink p-8 text-paper">
+              <span className="w-fit rounded-full bg-lemon px-3 py-1 text-xs uppercase tracking-wider text-ink">{d.realTag}</span>
+              <h3 className="text-3xl font-semibold">{d.realTitle}</h3>
+              <p className="text-paper/75">{d.realBody}</p>
+              <ol className="list-decimal space-y-2 pl-5 text-paper/75">
+                {d.realSteps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ol>
+              <div className="mt-auto flex flex-wrap gap-3">
+                <Link href="/explore" className="btn px-6 py-3">
+                  {d.realExplore}
+                </Link>
+                <Link href="/company/new" className="rounded-full border border-paper/30 px-6 py-3 hover:border-paper">
+                  {d.realPost}
+                </Link>
+              </div>
+              <div className="flex flex-wrap gap-4 font-mono text-xs text-paper/60">
+                <a href="https://core.app/tools/testnet-faucet/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-paper">
+                  AVAX faucet ↗
+                </a>
+                <a href="https://faucet.circle.com" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-paper">
+                  USDC faucet ↗
+                </a>
+              </div>
+            </div>
+            <div className="card halftone-soft flex flex-col gap-5">
+              <span className="w-fit rounded-full bg-paper px-3 py-1 text-xs uppercase tracking-wider">{d.demoTag}</span>
+              <h3 className="text-3xl font-semibold">{d.demoTitle}</h3>
+              <p className="text-ink/70">{d.demoBody}</p>
+              <ul className="list-disc space-y-2 pl-5 text-ink/70">
+                {d.demoSteps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ul>
+              <div className="mt-auto">
+                <a href={process.env.NEXT_PUBLIC_DEMO_URL} className="btn-ghost px-6 py-3">
+                  {d.demoCta} ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Live numbers */}
       <section>
         <LiveStats />

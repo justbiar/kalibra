@@ -246,7 +246,7 @@ export function GetUsdcLink({
 
 const DEMO_URL = process.env.NEXT_PUBLIC_DEMO_URL || "";
 
-/** Hero call to action: enter the demo here, or go to the demo deployment from the main site. */
+/** Hero call to action: enter the demo here, or on the main site jump to the real-product-or-demo choice. */
 export function DemoCta({ className = "btn-ghost" }: { className?: string }) {
   const { isConnected } = useConnection();
   const t = useT();
@@ -256,8 +256,8 @@ export function DemoCta({ className = "btn-ghost" }: { className?: string }) {
     );
   if (!DEMO_URL) return null;
   return (
-    <a href={DEMO_URL} className={className}>
-      {t.tryDemoLong}
+    <a href="#try" className={className}>
+      {t.chooseLong}
     </a>
   );
 }

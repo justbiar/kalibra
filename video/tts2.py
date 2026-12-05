@@ -9,8 +9,12 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 AUDIO = ROOT / "audio"
 AUDIO.mkdir(exist_ok=True)
-TAKE = AUDIO / "take.json"
+#   python3 video/tts2.py --only s2-problem,s7-payout   only those scenes, in their own take
+ONLY = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+TAKE = AUDIO / ("take-part.json" if ONLY else "take.json")
 script = json.loads((ROOT / "script.json").read_text())
+if ONLY:
+    script["scenes"] = [s for s in script["scenes"] if s["id"] in ONLY]
 sys.path.insert(0, str(ROOT))
 from tts_say import spoken  # noqa: E402
 
@@ -44,7 +48,7 @@ if "--cut" not in sys.argv:
         sys.exit(f"tts failed: {TAKE.read_text(errors='ignore')[:300] if TAKE.exists() else r.stderr.decode()[:300]}")
 
 take = json.loads(TAKE.read_text())
-(AUDIO / "take.mp3").write_bytes(base64.b64decode(take["audio_base64"]))
+(AUDIO / TAKE.with_suffix(".mp3").name).write_bytes(base64.b64decode(take["audio_base64"]))
 al = take["alignment"]
 chars, t0s, t1s = al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]
 assert "".join(chars) == text, "alignment does not match the text sent"
@@ -60,7 +64,7 @@ for si, scene in enumerate(script["scenes"]):
     spans = [[round(a - start, 3), round(b - start, 3)] for a, b in lines]
     dur = end - start
     out = AUDIO / f"{scene['id']}.wav"
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(AUDIO / "take.mp3"),
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-ss", f"{start:.3f}", "-t", f"{dur:.3f}", "-i", str(TAKE.with_suffix(".mp3")),
                     "-af", f"aformat=sample_rates=44100:channel_layouts=stereo,afade=t=in:d=0.03,afade=t=out:st={dur - 0.12:.3f}:d=0.12",
                     str(out)], check=True)
     (AUDIO / f"{scene['id']}.json").write_text(json.dumps({"spans": spans, "end": round(dur, 3)}))

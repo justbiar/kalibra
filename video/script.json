@@ -68,8 +68,8 @@
           "Uzman ücretsiz yetkinlik testini geçer ve stake eder."
         ],
         [
-          "Gizli kontrol sorularını yanlış cevaplayanın stake'i, zincirdeki kanıtla kesilir.",
-          "Gizli kontrol sorularını yanlış cevaplayanın stake'i, zincirdeki kanıtla kesilir."
+          "Kontrol sorularında sürekli yanılanın stake'i, kontrattaki kuralla kesilir; kesilen para şirkete dönmez.",
+          "Kontrol sorularında sürekli yanılanın stake'i, kontrattaki kuralla kesilir; kesilen para şirkete dönmez."
         ]
       ]
     },
@@ -144,8 +144,8 @@
           "Dönem sonunda kazançlar bir Merkle köküyle kontrata yazılır."
         ],
         [
-          "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder.",
-          "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder."
+          "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder. Veto parayı geri almaz: iş yeniden puanlanır ve ödenir.",
+          "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder. Veto parayı geri almaz: iş yeniden puanlanır ve ödenir."
         ],
         [
           "Uzman kazancını doğrudan kontrattan, aracısız çeker; paranın kaynağını herkes görür.",

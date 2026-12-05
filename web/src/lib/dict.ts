@@ -65,6 +65,29 @@ const en = {
   privacyBody:
     "API keys, tokens, emails, phone numbers and IBANs in task data are replaced with [REDACTED] on the company's machine, before upload.",
   privacyCta: "Try the redaction",
+  chooseLong: "Real product or demo? ↓",
+  tryEyebrow: "Two ways in",
+  tryTitle: "Test the real product, or try the demo.",
+  realTag: "Real product",
+  realTitle: "Test the real product",
+  realBody: "This site. Your own wallet, real contracts on Avalanche Fuji, paid in Circle USDC. Three live projects are open now.",
+  realSteps: [
+    "Add Avalanche Fuji to Core or MetaMask (the connect button does it for you).",
+    "Get test AVAX for gas from the Core faucet.",
+    "Get test USDC from faucet.circle.com (Avalanche Fuji).",
+    "Pick a project, stake, answer, and claim your USDC from the contract.",
+  ],
+  realExplore: "Explore live projects",
+  realPost: "Post a project",
+  demoTag: "Demo · no wallet",
+  demoTitle: "Try the demo",
+  demoBody: "A copy of Kalibra on its own contract. The browser makes a company and an expert wallet for you and fills them with Demo USDC and gas.",
+  demoSteps: [
+    "No wallet, no faucet: one click and you are in.",
+    "Switch between the company and the expert from the bar at the bottom.",
+    "Every transaction is real and shows on Snowtrace; only the dollar is a test token.",
+  ],
+  demoCta: "Open the demo",
 };
 
 const tr: typeof en = {
@@ -129,6 +152,29 @@ const tr: typeof en = {
   privacyBody:
     "Görev verisindeki API anahtarları, token'lar, e-postalar, telefon numaraları ve IBAN'lar yüklemeden önce şirketin kendi bilgisayarında [REDACTED] ile değiştirilir.",
   privacyCta: "Redaksiyonu dene",
+  chooseLong: "Gerçek ürün mü, demo mu? ↓",
+  tryEyebrow: "İki yol",
+  tryTitle: "Gerçek ürünü test et ya da demoyu dene.",
+  realTag: "Gerçek ürün",
+  realTitle: "Gerçek ürünü test et",
+  realBody: "Bu site. Kendi cüzdanın, Avalanche Fuji'deki gerçek kontratlar, ödeme Circle USDC ile. Şu an üç canlı proje açık.",
+  realSteps: [
+    "Core ya da MetaMask'a Avalanche Fuji'yi ekle (cüzdan bağla butonu bunu senin için yapar).",
+    "Gas için Core faucet'ten test AVAX al.",
+    "faucet.circle.com'dan test USDC al (Avalanche Fuji).",
+    "Bir proje seç, stake et, cevapla ve USDC'ni kontrattan çek.",
+  ],
+  realExplore: "Canlı projeleri keşfet",
+  realPost: "Proje aç",
+  demoTag: "Demo · cüzdan gerekmez",
+  demoTitle: "Demoyu dene",
+  demoBody: "Kalibra'nın kendi kontratındaki bir kopyası. Tarayıcı senin için bir şirket ve bir uzman cüzdanı açar, Demo USDC ve gas ile doldurur.",
+  demoSteps: [
+    "Cüzdan yok, faucet yok: tek tıkla içeridesin.",
+    "Alttaki çubuktan şirket ve uzman arasında geçiş yap.",
+    "Her işlem gerçek ve Snowtrace'te görünür; sadece dolar test token'ı.",
+  ],
+  demoCta: "Demoyu aç",
 };
 
 export const DICT: Record<Lang, typeof en> = { en, tr };
