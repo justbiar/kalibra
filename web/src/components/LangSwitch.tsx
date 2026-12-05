@@ -4,12 +4,16 @@ import { useRouter } from "next/navigation";
 import { LANG_COOKIE, type Lang } from "@/lib/dict";
 import { useLang } from "@/lib/i18n";
 
+function saveLang(l: Lang) {
+  document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+}
+
 /** TR / EN toggle: stores the choice in a cookie and re-renders the page in that language. */
 export function LangSwitch({ className = "" }: { className?: string }) {
   const lang = useLang();
   const router = useRouter();
   const set = (l: Lang) => {
-    document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; samesite=lax`;
+    saveLang(l);
     router.refresh();
   };
   return (
