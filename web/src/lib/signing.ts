@@ -17,7 +17,8 @@ export type SignedAction =
   | "demo-verify"
   | "verify-domain"
   | "set-quiz"
-  | "take-quiz";
+  | "take-quiz"
+  | "export-answers";
 
 export const SIGNATURE_TTL_MS = 10 * 60 * 1000;
 

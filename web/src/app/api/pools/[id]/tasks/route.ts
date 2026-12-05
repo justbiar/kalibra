@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { isAddress, type Address, type Hex } from "viem";
 import { cleanQuiz, isPayMode, type PayMode } from "@/lib/quiz";
-import { handle, HttpError, parsePoolId, readPool, readStake, requireSignature } from "@/server/chain";
+import { handle, HttpError, parsePoolId, publicClient, readPool, readStake, requireSignature } from "@/server/chain";
 import { db, type Listing, type PoolMeta } from "@/server/store";
 import { honeypotCommitment, type Choice } from "@/lib/signing";
 import { isAccess } from "@/lib/access";
@@ -23,6 +23,10 @@ export function GET(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/tasks">
     if (address && isAddress(address)) {
       staked = (await readStake(poolId, address)) > 0n;
       answers = await db.getAnswers(id, address);
+      // The server clock starts when a staked expert first opens the tasks; answers can only claim time after it.
+      if (staked && !(await db.getClock(id, address))) {
+        await db.setClock(id, address, { t: Date.now(), block: (await publicClient.getBlockNumber()).toString() });
+      }
     }
     return {
       listing: meta.listing ?? null,

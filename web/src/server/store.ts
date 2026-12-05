@@ -126,6 +126,10 @@ export type PoolMeta = {
 export type Answer = {
   choice: Choice;
   activeMs: number;
+  /** What the browser reported, when the server clock cut it down (see answers/route.ts). */
+  claimedMs?: number;
+  /** Chain blocks the server saw when this answer's time window opened and when the answer arrived. */
+  blocks?: { from: string; to: string };
   at: number;
   epoch?: number;
   paid?: boolean;
@@ -133,6 +137,9 @@ export type Answer = {
   /** The signed batch this answer came in: root, signature time and signature, and this answer's proof. */
   signed?: { root: `0x${string}`; ts: number; signature: `0x${string}`; proof: `0x${string}`[] };
 };
+
+/** Server time plus the latest chain block at that moment, so anyone can check the window against block timestamps. */
+export type Clock = { t: number; block: string };
 
 export type Epoch = {
   n: number;
@@ -156,6 +163,7 @@ const k = {
   profile: (a: string) => `expert:${a.toLowerCase()}:profile`,
   domain: (a: string) => `company:${a.toLowerCase()}:domain`,
   quiz: (id: string, a: string) => `${P}:${id}:quiz:${a.toLowerCase()}`,
+  clock: (id: string, a: string) => `${P}:${id}:clock:${a.toLowerCase()}`,
 };
 
 export const db = {
@@ -174,6 +182,9 @@ export const db = {
   setProfile: (a: string, v: ExpertProfile) => kv.set(k.profile(a), v),
   getQuizResult: (id: string, a: string) => kv.get<QuizResult>(k.quiz(id, a)),
   setQuizResult: (id: string, a: string, v: QuizResult) => kv.set(k.quiz(id, a), v),
+  /** Server time from which an expert's next batch of answers can claim active time. */
+  getClock: (id: string, a: string) => kv.get<Clock>(k.clock(id, a)),
+  setClock: (id: string, a: string, c: Clock) => kv.set(k.clock(id, a), c),
   getCompanyDomain: (a: string) => kv.get<CompanyDomain>(k.domain(a)),
   setCompanyDomain: (a: string, v: CompanyDomain) => kv.set(k.domain(a), v),
 };

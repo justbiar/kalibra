@@ -74,7 +74,12 @@ for (const req of [
 }
 ok(true, "approved and staked");
 
-// t1 and t4 are check tasks (A, B). 3 + 2 + 20 (capped to 10) + 1 minutes = 16 minutes of paid time.
+// Opening the tasks starts the server clock. The expert then works ~20 s but the browser claims 26 minutes:
+// the server cuts the batch down to the real time that passed, so the pay is for seconds, not minutes.
+await fetch(`${app}/api/pools/${poolId}/tasks?address=${w2.account.address}`);
+const t0 = Date.now();
+await new Promise((r) => setTimeout(r, 20_000));
+// t1 and t4 are check tasks (A, B).
 const answers: Record<string, { choice: Choice; activeMs: number }> = {
   t1: { choice: "A", activeMs: 3 * 60_000 },
   t2: { choice: "A", activeMs: 2 * 60_000 },
@@ -82,10 +87,13 @@ const answers: Record<string, { choice: Choice; activeMs: number }> = {
   t4: { choice: "B", activeMs: 1 * 60_000 },
 };
 const r4 = await w2.post(`/api/pools/${poolId}/answers`, "submit-answers", { answersRoot: answersTree(answers).root }, { answers });
+const elapsed = Date.now() - t0;
 ok(r4.status === 200 && r4.json.accepted === 4, `answers accepted after passing (${r4.status})`);
+ok(r4.json.clamped === true, "a 26 min claim after ~20 s is cut by the server clock");
 const r5 = await w2.post(`/api/pools/${poolId}/settle`, "settle", {});
 ok(r5.status === 200, `settled (${r5.status} ${JSON.stringify(r5.json).slice(0, 120)})`);
-const expected = (BigInt(pool.ratePerTask) * 16n * 60_000n) / 3_600_000n;
+const rate = BigInt(pool.ratePerTask);
+const ceiling = (rate * BigInt(elapsed + 5_000)) / 3_600_000n;
 const paid = (r5.json.epoch && (await (await fetch(`${app}/api/pools/${poolId}/payouts?address=${w2.account.address}`)).json())) as Record<string, any>;
-const mine = paid?.mine?.cumulative ?? paid?.epochs?.at(-1)?.values?.find((v: string[]) => v[1].toLowerCase() === w2.account.address.toLowerCase())?.[2];
-ok(BigInt(mine ?? 0) === expected, `hourly pay = ${mine} units, expected ${expected} (16 min at ${pool.ratePerTask}/h)`);
+const mine = BigInt(paid?.mine?.cumulative ?? paid?.epochs?.at(-1)?.values?.find((v: string[]) => v[1].toLowerCase() === w2.account.address.toLowerCase())?.[2] ?? 0);
+ok(mine > 0n && mine <= ceiling, `hourly pay = ${mine} units, at most ${ceiling} (${(elapsed / 1000).toFixed(0)} s of real time at ${rate}/h)`);

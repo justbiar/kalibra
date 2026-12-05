@@ -149,8 +149,8 @@ const SLIDES: ReactNode[] = [
           {[
             "Şirket bütçeyi iş başlamadan USDC escrow’a kilitler.",
             "Uzman ücretsiz yetkinlik testini geçip stake eder; kontrol görevlerinde isabeti %80’in altına düşerse stake’i kesilir.",
-            "Ödeme cevap başına ya da aktif çalışma saati başına; türünü Kalibra AI seçer.",
-            "Her ödeme onchain Merkle root; uzman USDC’yi kendisi claim eder.",
+            "Ödeme cevap başına ya da sunucu saatiyle sınırlanan aktif saat başına; türünü Kalibra AI seçer.",
+            "Her ödeme onchain Merkle root; şirket tüm cevapları indirip doğrular, uzman USDC’yi kendisi claim eder.",
           ].map((t) => (
             <li key={t} className="flex gap-3">
               <span className="mt-1 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-mint text-[15px] text-white">✓</span>

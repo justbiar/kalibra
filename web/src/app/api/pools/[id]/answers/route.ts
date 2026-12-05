@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import type { Address, Hex } from "viem";
-import { handle, HttpError, parsePoolId, readPool, readStake, requireSignature } from "@/server/chain";
+import { handle, HttpError, parsePoolId, publicClient, readPool, readStake, requireSignature } from "@/server/chain";
 import { db } from "@/server/store";
 import { answersTree, taskKey, type Choice } from "@/lib/signing";
 import { accessOf } from "@/lib/access";
@@ -47,19 +47,34 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/answer
     for (const [i, [key]] of tree.entries()) proofs.set(key, tree.getProof(i));
 
     const existing = await db.getAnswers(id, account);
-    let accepted = 0;
-    for (const [taskId, a] of entries) {
-      if (existing[taskId]?.epoch !== undefined) continue; // already settled, cannot be changed
+    const now = Date.now();
+    const open = entries.filter(([taskId]) => existing[taskId]?.epoch === undefined); // settled answers cannot be changed
+    const claimed = open.map(([, a]) => Math.max(0, Math.min(Number(a.activeMs) || 0, 60 * 60 * 1000)));
+
+    // Active time is measured in the browser, so the server bounds it with its own clock: one batch cannot claim
+    // more time than really passed since the expert opened the tasks or sent the previous batch. Over that, every
+    // answer in the batch is cut by the same factor and keeps the browser's figure in claimedMs.
+    const block = (await publicClient.getBlockNumber()).toString();
+    const clock = (await db.getClock(id, account)) ?? { t: now, block };
+    const windowMs = Math.max(0, now - clock.t);
+    const total = claimed.reduce((s, x) => s + x, 0);
+    const scale = total > windowMs ? windowMs / total : 1;
+
+    open.forEach(([taskId, a], i) => {
+      const activeMs = Math.floor(claimed[i] * scale);
       existing[taskId] = {
         choice: a.choice,
-        activeMs: Math.max(0, Math.min(Number(a.activeMs) || 0, 60 * 60 * 1000)),
-        at: Date.now(),
+        activeMs,
+        ...(activeMs < claimed[i] ? { claimedMs: claimed[i] } : {}),
+        blocks: { from: clock.block, to: block },
+        at: now,
         signed: { root: tree.root as Hex, ts, signature, proof: proofs.get(taskKey(taskId))! as Hex[] },
       };
-      accepted++;
-    }
+    });
+    const accepted = open.length;
     await db.setAnswers(id, account, existing);
+    await db.setClock(id, account, { t: now, block });
     await db.addExpert(id, account);
-    return { ok: true, accepted };
+    return { ok: true, accepted, clamped: scale < 1 };
   });
 }

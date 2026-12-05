@@ -13,7 +13,7 @@ import { redact } from "@/lib/redact";
 import { useNow } from "@/lib/useNow";
 import { loadDraft, draftKey } from "@/lib/drafts";
 import { poolStatus, poolTitle, timeLeft, usd, usePoolList, type PoolSummary } from "@/lib/market";
-import { parseUnits } from "viem";
+import { formatUnits, parseUnits } from "viem";
 import { Badge, Empty, PageHeader, Progress, StatCard } from "@/components/ui";
 import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
@@ -91,6 +91,28 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
   const claimed = BigInt(p.claimed);
   const canClose = !p.closed && now > 0n && now >= BigInt(p.closesAt);
   const draft = !p.listing ? loadDraft(p.id) : null;
+  const [files, setFiles] = useState<{ csv: string; json: string } | null>(null);
+
+  async function exportAnswers() {
+    setBusy(true);
+    setMsg(tx("Sign in your wallet to download this project's answers…", "Bu projenin cevaplarını indirmek için cüzdanında imzala…"));
+    try {
+      const r = await signedPost<AnswerExport>(`/api/pools/${p.id}/export`, "export-answers", p.id, {});
+      const json = URL.createObjectURL(new Blob([JSON.stringify(r, null, 2)], { type: "application/json" }));
+      const csv = URL.createObjectURL(new Blob([toCsv(r)], { type: "text/csv" }));
+      setFiles({ csv, json });
+      setMsg(
+        tx(
+          `${r.answers.length} answers ready. Recompute any payout leaf from these rows before the veto window ends.`,
+          `${r.answers.length} cevap hazır. Veto süresi bitmeden her ödeme yaprağını bu satırlardan yeniden hesaplayabilirsin.`,
+        ),
+      );
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function settle() {
     setBusy(true);
@@ -198,6 +220,21 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
             onConfirmed={onChange}
           />
         )}
+        {p.listing && (
+          <button className="btn-ghost" disabled={busy} onClick={exportAnswers}>
+            {tx("Download answers", "Cevapları indir")}
+          </button>
+        )}
+        {files && (
+          <span className="flex gap-3 self-center text-sm">
+            <a className="underline" href={files.csv} download={`kalibra-pool-${p.id}-answers.csv`}>
+              CSV
+            </a>
+            <a className="underline" href={files.json} download={`kalibra-pool-${p.id}-answers.json`}>
+              JSON
+            </a>
+          </span>
+        )}
         <a className="ml-auto self-center text-xs text-ink/50 underline" href={`/api/pools/${p.id}/payouts`} target="_blank" rel="noreferrer">
           {tx("Published leaf lists", "Yayımlanan yaprak listeleri")}
         </a>
@@ -205,6 +242,61 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
       {msg && <p className="break-all text-xs text-ink/65">{msg}</p>}
     </div>
   );
+}
+
+type AnswerExport = {
+  tasks: { id: string; prompt: string; a: string; b: string; gold: string | null }[];
+  answers: {
+    expert: string;
+    taskId: string;
+    choice: string;
+    check: boolean;
+    correct: boolean | null;
+    activeMs: number;
+    claimedMs: number;
+    answeredAt: number;
+    fromBlock: string | null;
+    toBlock: string | null;
+    epoch: number | null;
+    paid: boolean | null;
+    reason: string | null;
+    earned: string;
+  }[];
+};
+
+/** One row per answer, with the task text next to it, ready for a spreadsheet or a training pipeline. */
+function toCsv(r: AnswerExport) {
+  const cell = (v: unknown) => {
+    const s = v === null || v === undefined ? "" : String(v);
+    return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+  };
+  const tasks = new Map(r.tasks.map((t) => [t.id, t]));
+  const head = ["expert", "task_id", "prompt", "option_a", "option_b", "choice", "check_task", "correct", "active_seconds", "browser_seconds", "from_block", "to_block", "answered_at", "epoch", "paid", "reason", "earned_usdc"];
+  const lines = r.answers.map((a) => {
+    const t = tasks.get(a.taskId);
+    return [
+      a.expert,
+      a.taskId,
+      t?.prompt,
+      t?.a,
+      t?.b,
+      a.choice,
+      a.check,
+      a.correct,
+      (a.activeMs / 1000).toFixed(1),
+      (a.claimedMs / 1000).toFixed(1),
+      a.fromBlock,
+      a.toBlock,
+      new Date(a.answeredAt).toISOString(),
+      a.epoch,
+      a.paid,
+      a.reason,
+      formatUnits(BigInt(a.earned), USDC_DECIMALS),
+    ]
+      .map(cell)
+      .join(",");
+  });
+  return [head.join(","), ...lines].join("\n");
 }
 
 function Mini({ k, v }: { k: string; v: string }) {

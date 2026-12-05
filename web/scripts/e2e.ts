@@ -123,6 +123,10 @@ async function main() {
     await w.send(pool, kalibraPoolAbi, "stake", [BigInt(pid), usd("2")]);
   }
 
+  // Answers can only claim active time the server clock saw pass since the tasks were opened.
+  for (const w of [honest, cheater]) await fetch(`${app}/api/pools/${pid}/tasks?address=${w.address}`);
+  await new Promise((r) => setTimeout(r, 16_000));
+
   const a1 = await honest.answer(pid, { t1: { choice: "A", activeMs: 5000 }, t2: { choice: "A", activeMs: 4000 }, t3: { choice: "A", activeMs: 1000 } });
   check("honest expert submits 3 answers", a1.status === 200 && a1.body.accepted === 3, a1.body);
   const a2 = await cheater.answer(pid, { t1: { choice: "B", activeMs: 5000 }, t2: { choice: "B", activeMs: 5000 }, t3: { choice: "B", activeMs: 5000 } });

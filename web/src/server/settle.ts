@@ -25,6 +25,11 @@ export const REASON_WRONG_CHECK = "wrong answer on a check task";
 export const REASON_LOW_ACCURACY = `check accuracy below ${MIN_CHECK_ACCURACY}%`;
 export const REASON_TOO_FAST = "answered too fast";
 
+/** What one paid answer earns: the per-answer rate, or for hourly projects its active time (capped) at the hourly rate. */
+export function answerPay(rate: bigint, hourly: boolean, activeMs: number): bigint {
+  return hourly ? (rate * BigInt(Math.min(activeMs, HOURLY_CAP_MS_PER_TASK))) / 3_600_000n : rate;
+}
+
 /**
  * Closes an epoch for a pool:
  *  1. a wrong answer on a check task (honeypot) is not paid; the expert's other answers still are,
@@ -113,7 +118,7 @@ export async function settleEpoch(poolIdStr: string) {
       } else {
         a.paid = true;
         // Hourly projects pay for verified active time on the task, capped per answer.
-        earned += hourly ? (rate * BigInt(Math.min(a.activeMs, HOURLY_CAP_MS_PER_TASK))) / 3_600_000n : rate;
+        earned += answerPay(rate, hourly, a.activeMs);
         newlyPaid++;
       }
     }

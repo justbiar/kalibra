@@ -129,12 +129,18 @@ export function Workspace({ id }: { id: string }) {
     try {
       // The wallet signs the root of the batch; the contract can check that signature if a honeypot answer is wrong.
       const answersRoot = answersTree(draft).root;
-      const r = await signedPost<{ accepted: number }>(`/api/pools/${id}/answers`, "submit-answers", id, { answersRoot }, { answers: draft });
+      const r = await signedPost<{ accepted: number; clamped?: boolean }>(`/api/pools/${id}/answers`, "submit-answers", id, { answersRoot }, { answers: draft });
       setMsg(
         tx(
           `${r.accepted} answer(s) submitted. They are paid in the next settlement, which you or the company can trigger.`,
           `${r.accepted} cevap gönderildi. Bir sonraki ödemede ödenir; ödemeyi sen ya da şirket başlatabilir.`,
-        ),
+        ) +
+          (r.clamped
+            ? tx(
+                " The active time was more than the server clock saw pass, so it was cut to the real time.",
+                " Aktif süre, sunucu saatinin ölçtüğü gerçek süreden fazlaydı; gerçek süreye indirildi.",
+              )
+            : ""),
       );
       setDraft({});
       refresh();
