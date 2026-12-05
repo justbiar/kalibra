@@ -7,19 +7,6 @@ export default async function Home() {
   const d = await getDict();
   return (
     <div className="space-y-24">
-      {/* First thing on the main site: the real product comes first, the demo second */}
-      {process.env.NEXT_PUBLIC_DEMO_MODE !== "1" && process.env.NEXT_PUBLIC_DEMO_URL && (
-        <div className="flex flex-wrap items-center gap-3 rounded-full bg-ink py-2 pl-6 pr-2 text-paper">
-          <span className="mr-auto text-sm text-paper/75">{d.bannerLead}</span>
-          <a href="#try" className="btn px-5 py-2 text-sm">
-            {d.bannerReal} ↓
-          </a>
-          <a href={process.env.NEXT_PUBLIC_DEMO_URL} className="rounded-full border border-paper/30 px-5 py-2 text-sm hover:border-paper">
-            {d.bannerDemo} ↗
-          </a>
-        </div>
-      )}
-
       {/* Hero */}
       <section className="grid items-end gap-8 pt-6 lg:grid-cols-[1.15fr_1fr]">
         <div className="space-y-7">
