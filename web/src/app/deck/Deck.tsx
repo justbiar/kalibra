@@ -189,26 +189,34 @@ const SLIDES: ReactNode[] = [
 
   // 04 Before / after
   <Frame key="before" n="04 · Öncesi / Sonrası" meta="Market Need & Problem · README §5–6">
-    <H1 className="!text-[80px]">
+    <H1 className="!text-[60px]">
       <span className="text-flame">KALIBRA</span> ile ne değişiyor
     </H1>
-    <div className="mt-auto grid grid-cols-[1fr_auto_1fr] items-center gap-6">
-      <div className="rounded-[1.5rem] bg-paper p-7">
+    <div className="mt-auto grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+      <div className="rounded-[1.5rem] bg-paper px-7 py-5">
         <div className="eyebrow mb-1">Bugün</div>
-        <div className="mb-3 text-[30px] font-semibold">Kapalı etiketleme platformu</div>
+        <div className="mb-2 text-[26px] font-semibold">Kapalı etiketleme platformu</div>
         <Row k="Ödeme" v="Platformun takviminde, iç hesapla" />
         <Row k="Hesap" v="Tek işaretle dondurulabilir" />
         <Row k="Kalite" v="Bot ve özensiz cevap veriye karışır" />
-        <Row k="Takip" v="Uzman hesabı göremez" />
       </div>
       <div className="text-[40px] text-ink/40">→</div>
-      <div className="rounded-[1.5rem] bg-ink p-7 text-paper">
+      <div className="rounded-[1.5rem] bg-ink px-7 py-5 text-paper">
         <div className="mb-1 text-xs font-medium uppercase tracking-[0.18em] text-paper/50">KALIBRA ile</div>
-        <div className="mb-3 text-[30px] font-semibold text-flame">Escrow + stake + Merkle claim</div>
+        <div className="mb-2 text-[26px] font-semibold text-flame">Escrow + stake + Merkle claim</div>
         <Row dark k="Ödeme" v="Bütçe önceden kilitli; itiraz süresinden sonra claim" />
         <Row dark k="Hesap" v="Cüzdan senin; kimse kazancı donduramaz" />
         <Row dark k="Kalite" v="Gizli kontrol görevi + kanıtlı stake kesintisi" />
-        <Row dark k="Takip" v="Root onchain; herkes yeniden hesaplar" />
+      </div>
+    </div>
+    <div className="mt-4 grid grid-cols-[auto_1fr] items-center gap-6 rounded-[1.5rem] border-2 border-flame bg-flame/10 px-7 py-4">
+      <div className="text-[26px] font-semibold leading-tight">
+        Başkasının parasıyla hile kolay.
+        <br />
+        <span className="text-flame">Kendi parası ortadayken değil.</span>
+      </div>
+      <div className="text-[16px] leading-snug text-ink/75">
+        Bugün hileci banlanır, yeni hesapla döner; kaybı yok. Kalibra’da uzman kendi USDC’sini stake eder. Gizli kontrol görevinde hile yaparsa stake’i kesilir ve bütçeye döner. Kanıt, kendi imzaladığı cevap: zincirde, herkes kontrol eder.
       </div>
     </div>
   </Frame>,
