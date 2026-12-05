@@ -6,8 +6,8 @@ import { join } from "node:path";
 
 const CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
-export async function launch({ width = 1920, height = 1080, port = 9333 } = {}) {
-  const profile = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "kalibra-video-"));
+export async function launch({ width = 1920, height = 1080, port = 9333, profile } = {}) {
+  profile ??= mkdtempSync(join(process.env.TMPDIR || tmpdir(), "kalibra-video-"));
   const proc = spawn(CHROME, [
     "--headless=new", `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,
     "--hide-scrollbars", "--disable-gpu", "--mute-audio", `--window-size=${width},${height}`, "about:blank",
@@ -60,6 +60,15 @@ export async function launch({ width = 1920, height = 1080, port = 9333 } = {}) 
       const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
       if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails).slice(0, 500));
       return r.result.value;
+    },
+    /** Clicks the first visible button or link whose text contains `text`. */
+    async click(text) {
+      const ok = await api.eval(`(() => { const el = [...document.querySelectorAll("button, a")].find(e => e.offsetParent && e.textContent.includes(${JSON.stringify(text)})); if (el) { el.scrollIntoView({block:"center"}); el.click(); } return !!el; })()`);
+      if (!ok) throw new Error(`no button: ${text}`);
+    },
+    async type(selector, text) {
+      await api.eval(`document.querySelector(${JSON.stringify(selector)}).focus()`);
+      await send("Input.insertText", { text });
     },
     async shot(format = "png", quality) {
       const r = await send("Page.captureScreenshot", { format, ...(quality ? { quality } : {}), captureBeyondViewport: false });

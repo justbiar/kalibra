@@ -8,7 +8,7 @@ script = json.loads((ROOT / "script.json").read_text())
 PAD_IN, PAD_OUT = 0.5, 0.9
 t, scenes = 0.0, []
 for s in script["scenes"]:
-    lines = [tr for tr, _ in s["lines"]]
+    lines = [sub for _, sub in s["lines"]]
     f = ROOT / "audio" / f"{s['id']}.json"
     if f.exists():
         a = json.loads(f.read_text())
