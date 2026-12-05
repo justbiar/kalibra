@@ -14,7 +14,7 @@
 | **Repository** | https://github.com/justbiar/kalibra |
 | **Live demo** | https://kalibra.selfbiar.workers.dev (Next.js on Cloudflare Workers, talks to KalibraPool on Fuji) |
 | **Demo site** | https://kalibra-demo.selfbiar.workers.dev (no wallet needed: two throwaway browser wallets, gas and Demo USDC from a faucet, real Fuji transactions) |
-| **Demo video** | Not recorded yet; the link is added here before submission |
+| **Demo video** | [https://www.youtube.com/watch?v=r2t57bPo8Mc](https://www.youtube.com/watch?v=r2t57bPo8Mc) (Turkish narration, subtitles on screen, 2:48) |
 | **Pitch deck** | https://kalibra.selfbiar.workers.dev/deck (web slides in Turkish; arrow keys to move, `?all=1` for every slide on one page) |
 | **L1 site** | https://kalibra-l1.selfbiar.workers.dev (the same app on Kalibra L1, our own Avalanche L1: gas is the platform's KALI token, no wallet needed) |
 | **Network** | Avalanche Fuji (43113) and Kalibra L1 (288960), an Avalanche L1 on Fuji |

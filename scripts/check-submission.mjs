@@ -17,7 +17,7 @@ const KICKOFF = Date.parse("2026-12-02T16:00:00Z");
 const DEADLINE = Date.parse("2026-12-05T13:30:00Z");
 const TRACKS = ["trading", "lending", "payments", "infra", "rwa", "tokenization"];
 const KNOWN = {
-  43113: { name: "Avalanche Fuji", rpc: "https://api.avax-test.network/ext/bc/C/rpc", explorer: "https://testnet.snowtrace.io", verify: "https://api.routescan.io/v2/network/testnet/evm/43113/etherscan/api" },
+  43113: { name: "Avalanche Fuji", rpc: process.env.FUJI_RPC || "https://avalanche-fuji-c-chain-rpc.publicnode.com", explorer: "https://testnet.snowtrace.io", verify: "https://api.routescan.io/v2/network/testnet/evm/43113/etherscan/api" },
   43114: { name: "Avalanche C-Chain", rpc: "https://api.avax.network/ext/bc/C/rpc", explorer: "https://snowtrace.io", verify: "https://api.routescan.io/v2/network/mainnet/evm/43114/etherscan/api" },
 };
 const ADDR = /^0x[0-9a-fA-F]{40}$/, TX = /^0x[0-9a-fA-F]{64}$/, URL_RE = /^https?:\/\/\S+$/;
@@ -151,7 +151,7 @@ async function checkOnchain(m) {
         }
       }
       if (c.verify) {
-        const r = await fetch(`${c.verify}?module=contract&action=getsourcecode&address=${d.address}`, { signal: AbortSignal.timeout(15000) }).then((x) => x.json()).catch(() => null);
+        const r = await fetch(`${c.verify}?module=contract&action=getsourcecode&address=${d.address.toLowerCase()}`, { signal: AbortSignal.timeout(15000) }).then((x) => x.json()).catch(() => null);
         const verified = !!(r && Array.isArray(r.result) && r.result[0] && r.result[0].SourceCode);
         verified ? ok("verified", `${label}: source verified on the explorer.`) : warn("verified", `${label}: source not verified. Verify it so judges can read the code onchain.`);
         if (d.verified === true && !verified) fail("verified", `${label}: hackathon.json says verified, the explorer says no.`);

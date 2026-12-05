@@ -17,7 +17,7 @@
   ],
   "links": {
     "repository": "https://github.com/justbiar/kalibra",
-    "demoVideo": "",
+    "demoVideo": "https://www.youtube.com/watch?v=r2t57bPo8Mc",
     "liveDemo": "https://kalibra.selfbiar.workers.dev",
     "pitchDeck": "https://kalibra.selfbiar.workers.dev/deck",
     "l1Site": "https://kalibra-l1.selfbiar.workers.dev"
@@ -37,15 +37,39 @@
   "deployments": [
     {
       "name": "KalibraPool",
-      "role": "v2: USDC escrow per labeling pool, expert stakes slashed only with an onchain proof (committed check answer plus the expert's own signed answer), cumulative Merkle payouts, company veto limited to two per pool",
+      "role": "v3: USDC escrow per labeling pool; every signed check answer, right or wrong, recorded on chain by proof; stake slashed only by the contract's own accuracy rule after a defense window; slashed stake kept from the company (pays experts, leftover to the treasury); signatures bound to chain and contract; cumulative Merkle payouts; company veto limited to two per pool",
+      "chainId": 43113,
+      "address": "0x6A4430687e076EC264ab22ac345679De6c680Dc0",
+      "deployTx": "0xab1a2aaa57dfc0c904f9d59a71b9b409214841f113e0af2fd490aa0a66fe21ad",
+      "verified": true
+    },
+    {
+      "name": "KalibraPool (demo site)",
+      "role": "v3 for the demo site: same code, paid in Demo USDC",
+      "chainId": 43113,
+      "address": "0x38A0a26274d2A894FF7885F3288fA02B8b1D9e81",
+      "deployTx": "0x46969bd614f20047ba8fc94f0234c911054849e319f7368e7173d15d680802a3",
+      "verified": true
+    },
+    {
+      "name": "KalibraPool (Kalibra L1)",
+      "role": "v3 on Kalibra L1: same code as the verified Fuji contract, paid in Demo USDC",
+      "chainId": 288960,
+      "address": "0x63277e4F3aA469A9479Efb35cfB3b67D29D7CBe2",
+      "deployTx": "0x55786aa5ad325e70f5d215f6978843ed761292ce54acf38daa98a967814ccbad",
+      "verified": false
+    },
+    {
+      "name": "KalibraPool v2 (superseded)",
+      "role": "v2, main site until 5 Dec 2026: replaced after review because slashed stake returned to the company on close, the 80% rule lived only on the server, and signatures were not bound to one deployment",
       "chainId": 43113,
       "address": "0xf152bc1ED8C29C9fB12112d526a264A37db9dBB6",
       "deployTx": "0x1d51b2e5fffb41e4c27ccd9a78ef9c87965f64ac1f9a06d315e8e364ae2a9a43",
       "verified": true
     },
     {
-      "name": "KalibraPool (demo site)",
-      "role": "v2 for the demo site: same code, paid in Demo USDC",
+      "name": "KalibraPool v2 (demo site, superseded)",
+      "role": "v2 for the demo site, replaced by v3",
       "chainId": 43113,
       "address": "0x7bba598a6Ae37eC430E5c579023fFC88259F4CC5",
       "deployTx": "0x59d046067e0a16de6e9c7ab895d629fd0b10f941b284db03b7f44380b10ae30a",
@@ -76,8 +100,8 @@
       "verified": true
     },
     {
-      "name": "KalibraPool (Kalibra L1)",
-      "role": "v2 on Kalibra L1: same escrow, slash-by-proof and Merkle payout contract, paid in Demo USDC",
+      "name": "KalibraPool v2 (Kalibra L1, superseded)",
+      "role": "v2 on Kalibra L1, replaced by v3",
       "chainId": 288960,
       "address": "0x8E6C9Ec3E934DcC6C0781528dAf693976DCb745d",
       "deployTx": "0xc15cb6bed64f5f405491c1dcb880525e0b93251ee081dcb602e0a780ca8c9d40",
@@ -117,6 +141,121 @@
     }
   ],
   "demoTransactions": [
+    {
+      "what": "v3, demo site: a company opens a test project with three hidden check tasks (createPool)",
+      "chainId": 43113,
+      "txHash": "0x1868a82f9bb23e1e5ad697b247b5141ab44cad94adb61ea8494ede53deecb80f"
+    },
+    {
+      "what": "v3, demo site: an expert stakes to join (stake)",
+      "chainId": 43113,
+      "txHash": "0xf90d8ff525aceb8a377872a74cd9cbc4475b85a98a19edb1abd4c7a5cf0c38f4"
+    },
+    {
+      "what": "v3, demo site: the honest expert's signed check answers are recorded on chain, 3 of 3 right (recordChecks)",
+      "chainId": 43113,
+      "txHash": "0xfcbdf8fa2a4b2bba680930348258f9553dc583163ccf59ed464fab9b08baa6cb"
+    },
+    {
+      "what": "v3, demo site: the cheater's signed check answers are recorded on chain, 1 of 3 right (recordChecks)",
+      "chainId": 43113,
+      "txHash": "0x220efcdf7dd30ff6a013c8902da9acca2dc007e61922c3b2b0c7232e939f9b96"
+    },
+    {
+      "what": "v3, demo site: the honest expert's payout root is posted (postRoot)",
+      "chainId": 43113,
+      "txHash": "0xf875a25c6e6675c577e4415a66c3013f72e9e241cf23ce4f8b38b898402eb224"
+    },
+    {
+      "what": "v3, demo site: the honest expert claims 4 USDC (claim)",
+      "chainId": 43113,
+      "txHash": "0xb62a41e4c588d26019213eb8ef2e4e1ad3e76a791b666c33b45f91dfead67d7c"
+    },
+    {
+      "what": "v3, demo site: after the defense window the cheater is slashed by the contract's rule; the stake goes to the slashed pot, not the company (slash)",
+      "chainId": 43113,
+      "txHash": "0xd6b0efa46c0f8e5fc6e86fe1cd97b5b7848e3e5d0fa9aafeacb60e9df0e3d9db"
+    },
+    {
+      "what": "v3, demo site: the company vetoes a payout (veto)",
+      "chainId": 43113,
+      "txHash": "0x1d0c7c84922a8daaeb3adbf0ce2d92e3b36bede0f9f76051995aa151a0083cf0"
+    },
+    {
+      "what": "v3, demo site: the vetoed work is graded again and paid in the next root (postRoot)",
+      "chainId": 43113,
+      "txHash": "0x8025c2a10979b2fdcb72556094820e1ecc43fcd7ef10b82ccce0e6d378b46187"
+    },
+    {
+      "what": "v3, demo site: a second veto; a third is refused (veto)",
+      "chainId": 43113,
+      "txHash": "0x16927346038956dc309a6ea4f036ca068ea192b73230c3df18805d6d6e3d4c54"
+    },
+    {
+      "what": "v3, Kalibra L1: a company opens a test project with three hidden check tasks (createPool)",
+      "chainId": 288960,
+      "txHash": "0xf5e715b61a94ceae894e8863590985857b1fd7da5e79dd18ec0b5d0c414c239c"
+    },
+    {
+      "what": "v3, Kalibra L1: an expert stakes to join (stake)",
+      "chainId": 288960,
+      "txHash": "0x4c0066bbd8b3598d8b1de77385b8911ef89670e9aa1a8bc572f55ef589363917"
+    },
+    {
+      "what": "v3, Kalibra L1: the honest expert's signed check answers are recorded on chain, 3 of 3 right (recordChecks)",
+      "chainId": 288960,
+      "txHash": "0xd45cabab6fb414252fa7a48b926fe1eccdbc60149443d826656530d64798c362"
+    },
+    {
+      "what": "v3, Kalibra L1: the cheater's signed check answers are recorded on chain, 1 of 3 right (recordChecks)",
+      "chainId": 288960,
+      "txHash": "0x69f09e982d4dfb1137869b6c5443a1306c19a159b02fb8b0c2a1611ffc307ead"
+    },
+    {
+      "what": "v3, Kalibra L1: the honest expert's payout root is posted (postRoot)",
+      "chainId": 288960,
+      "txHash": "0x09db3abfcf3562f27fccb0a262c67a66c6efc773216abbe042d3e5c3c782a844"
+    },
+    {
+      "what": "v3, Kalibra L1: the honest expert claims 4 USDC (claim)",
+      "chainId": 288960,
+      "txHash": "0xf22adfa2276ba4ba5e215997e25c59206ff6866ea6534ec305e6e94ee9cd0d2e"
+    },
+    {
+      "what": "v3, Kalibra L1: after the defense window the cheater is slashed by the contract's rule; the stake goes to the slashed pot, not the company (slash)",
+      "chainId": 288960,
+      "txHash": "0xf8009a0ddd5a477f9c9ab63eaa9dcbf517509ee519226f090b9a181c0d5bb6d3"
+    },
+    {
+      "what": "v3, Kalibra L1: the company vetoes a payout (veto)",
+      "chainId": 288960,
+      "txHash": "0x3fd226b22591c6bb1d3632cb3045e1b98de91c88013cf8bf426e1583e675c9b8"
+    },
+    {
+      "what": "v3, Kalibra L1: the vetoed work is graded again and paid in the next root (postRoot)",
+      "chainId": 288960,
+      "txHash": "0x350a3a17058c118aa90aa3136930e3f597a1f05f6350094cd6a36a554aba9430"
+    },
+    {
+      "what": "v3, Kalibra L1: a second veto; a third is refused (veto)",
+      "chainId": 288960,
+      "txHash": "0x6fd1201bf275c471fdc17114cc9ad3393e14f2bbd7e5fd0d84d95028349c01eb"
+    },
+    {
+      "what": "v3, main site: the operator posts sample project #1 open to everyone, funded with 6 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0xd3bbbf5ee96837c042f7645228961be9efce7b673ab1ffef8f4b6970c718f31e"
+    },
+    {
+      "what": "v3, main site: the operator posts sample project #2 GitHub only, funded with 6 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0x4ba2ce5508d980f2956454502214b1fedc226d1c10bff62dad9a57a1ddfb7fb6"
+    },
+    {
+      "what": "v3, main site: the operator posts sample project #3 ORCID only, funded with 6 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0x9995ae6ea2ab222b7655e7cc842e2d54ecff21ff0d201ea417b3ee7080342bd9"
+    },
     {
       "what": "v2, main site: the operator posts Turkish sample project #4 (open to everyone) funded with 1.2 Circle USDC (createPool)",
       "chainId": 43113,
