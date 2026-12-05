@@ -262,13 +262,13 @@ export function DemoCta({ className = "btn-ghost" }: { className?: string }) {
   );
 }
 
-/** Next to the wallet button on the main site: a link to the demo deployment. Hidden on the demo site itself. */
+/** Next to the wallet button on the main site: a link to the real-product-or-demo choice on the home page. Hidden on the demo site itself. */
 export function NavDemoLink({ className = "btn-ghost" }: { className?: string }) {
   const t = useT();
   if (DEMO || !DEMO_URL) return null;
   return (
-    <a href={DEMO_URL} className={className} title={t.tryDemoTitle}>
-      {t.tryDemo}
+    <a href="/#try" className={className}>
+      {t.navTry}
     </a>
   );
 }
