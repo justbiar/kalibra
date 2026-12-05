@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTx } from "@/lib/i18n";
 import type { DraftTask } from "@/lib/sampleTasks";
 import type { Listing } from "@/lib/market";
 import { Icon } from "@/components/Icon";
@@ -18,10 +19,13 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const GREETING =
   "Hi! I will help you set up your project. What do you want experts to evaluate? For example: \"our model's answers to Solidity security questions\" or \"Turkish legal Q&A\".";
+const GREETING_TR =
+  "Merhaba! Projeni kurmana yardım edeceğim. Uzmanların neyi değerlendirmesini istiyorsun? Örneğin: \"modelimizin Solidity güvenlik sorularına cevapları\" ya da \"Türkçe hukuk soru-cevap\".";
 
 /** Chat interview that ends in a project draft the company reviews and funds in the normal form. */
 export function AiAssistant({ onDraft, onManual }: { onDraft: (p: AssistantProject) => void; onManual: () => void }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ role: "assistant", content: GREETING }]);
+  const tx = useTx();
+  const [msgs, setMsgs] = useState<Msg[]>(() => [{ role: "assistant", content: tx(GREETING, GREETING_TR) }]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -67,11 +71,11 @@ export function AiAssistant({ onDraft, onManual }: { onDraft: (p: AssistantProje
           </span>
           <div>
             <div className="text-sm font-semibold">Kalibra AI</div>
-            <div className="text-[11px] text-ink/50">Project assistant · you review and fund</div>
+            <div className="text-[11px] text-ink/50">{tx("Project assistant · you review and fund", "Proje asistanı · sen kontrol edip fonlarsın")}</div>
           </div>
         </div>
         <button className="text-xs text-ink/55 underline" onClick={onManual}>
-          Switch to the manual form
+          {tx("Switch to the manual form", "Elle doldurma formuna geç")}
         </button>
       </div>
 
@@ -90,29 +94,29 @@ export function AiAssistant({ onDraft, onManual }: { onDraft: (p: AssistantProje
         {busy && (
           <div className="flex">
             <div className="rounded-2xl rounded-bl-md bg-canvas px-4 py-2.5 text-sm text-ink/50">
-              {msgs.length > 4 ? "Thinking… writing a full project can take up to a minute." : "Thinking…"}
+              {msgs.length > 4 ? tx("Thinking… writing a full project can take up to a minute.", "Düşünüyor… tam bir proje yazmak bir dakikayı bulabilir.") : tx("Thinking…", "Düşünüyor…")}
             </div>
           </div>
         )}
         {draft && (
           <div className="space-y-3 rounded-2xl border border-violet/30 bg-violet/5 p-4">
-            <div className="text-xs font-medium uppercase tracking-wider text-violet">Draft ready</div>
+            <div className="text-xs font-medium uppercase tracking-wider text-violet">{tx("Draft ready", "Taslak hazır")}</div>
             <div>
               <div className="font-semibold">{draft.listing.title}</div>
               <div className="text-sm text-ink/60">
-                {draft.listing.companyName || "Company name missing"} · {draft.listing.category}
+                {draft.listing.companyName || tx("Company name missing", "Şirket adı eksik")} · {draft.listing.category}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-              <Fact k="Tasks" v={`${draft.tasks.length} (${draft.tasks.filter((t) => t.honeypot).length} checks)`} />
-              <Fact k="Pay / answer" v={`${draft.ratePerTask} USDC`} />
-              <Fact k="Budget" v={`${draft.budget} USDC`} />
-              <Fact k="Open for" v={`${draft.hours} h`} />
+              <Fact k={tx("Tasks", "Görevler")} v={`${draft.tasks.length} (${draft.tasks.filter((t) => t.honeypot).length} ${tx("checks", "kontrol")})`} />
+              <Fact k={tx("Pay / answer", "Ödeme / cevap")} v={`${draft.ratePerTask} USDC`} />
+              <Fact k={tx("Budget", "Bütçe")} v={`${draft.budget} USDC`} />
+              <Fact k={tx("Open for", "Açık kalma")} v={`${draft.hours} ${tx("h", "sa")}`} />
             </div>
             <button className="btn" onClick={() => onDraft(draft)}>
-              Review and fund this project <Icon name="arrowRight" />
+              {tx("Review and fund this project", "Bu projeyi kontrol et ve fonla")} <Icon name="arrowRight" />
             </button>
-            <p className="text-xs text-ink/55">You can still edit everything, including each task, before anything goes on chain.</p>
+            <p className="text-xs text-ink/55">{tx("You can still edit everything, including each task, before anything goes on chain.", "Zincire bir şey gitmeden önce her görev dahil her şeyi düzenleyebilirsin.")}</p>
           </div>
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}
@@ -130,7 +134,7 @@ export function AiAssistant({ onDraft, onManual }: { onDraft: (p: AssistantProje
           className="field h-12 flex-1 resize-none !py-3 text-sm"
           maxLength={4000}
           value={input}
-          placeholder={draft ? "Ask for changes, e.g. \"make it 15 tasks\"" : "Type your answer…"}
+          placeholder={draft ? tx("Ask for changes, e.g. \"make it 15 tasks\"", "Değişiklik iste, örneğin \"15 görev yap\"") : tx("Type your answer…", "Cevabını yaz…")}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" && !e.shiftKey) {
@@ -140,11 +144,14 @@ export function AiAssistant({ onDraft, onManual }: { onDraft: (p: AssistantProje
           }}
         />
         <button className="btn" disabled={busy || !input.trim()} type="submit">
-          Send
+          {tx("Send", "Gönder")}
         </button>
       </form>
       <p className="px-4 pb-3 text-[11px] text-ink/45">
-        Kalibra AI runs on a DeepSeek model through OpenRouter; your messages are sent there to draft the project. Do not paste secrets or personal data here.
+        {tx(
+          "Kalibra AI runs on a DeepSeek model through OpenRouter; your messages are sent there to draft the project. Do not paste secrets or personal data here.",
+          "Kalibra AI, OpenRouter üzerinden bir DeepSeek modeliyle çalışır; mesajların projeyi hazırlamak için oraya gönderilir. Buraya sır ya da kişisel veri yapıştırma.",
+        )}
       </p>
     </div>
   );

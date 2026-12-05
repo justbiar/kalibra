@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTx } from "@/lib/i18n";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
@@ -20,7 +21,7 @@ import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
 import { OrcidCard, OrcidMark } from "./OrcidCard";
 import { DEMO } from "@/lib/demo";
-import { DEMO_VERIFY_TEXT, DemoVerifyButton } from "@/components/DemoVerify";
+import { DEMO_VERIFY_TEXT, DEMO_VERIFY_TEXT_TR, DemoVerifyButton } from "@/components/DemoVerify";
 
 const SKILLS = [
   "Solidity",
@@ -46,18 +47,19 @@ export function ProfileForm() {
   const pending = usePendingGithub();
   const orcid = useOrcidLink(address);
   const orcidPending = usePendingOrcid();
+  const tx = useTx();
 
   if (!address) {
     return (
       <>
-        <PageHeader title="Expert profile" />
-        <Empty title="Connect your wallet" action={<ConnectButton />}>
-          Your profile is stored against your wallet address and reused for every project you apply to.
+        <PageHeader title={tx("Expert profile", "Uzman profili")} />
+        <Empty title={tx("Connect your wallet", "Cüzdanını bağla")} action={<ConnectButton />}>
+          {tx("Your profile is stored against your wallet address and reused for every project you apply to.", "Profilin cüzdan adresine bağlı saklanır ve başvurduğun her projede yeniden kullanılır.")}
         </Empty>
       </>
     );
   }
-  if (profile.isLoading) return <p className="text-sm text-ink/55">Loading profile…</p>;
+  if (profile.isLoading) return <p className="text-sm text-ink/55">{tx("Loading profile…", "Profil yükleniyor…")}</p>;
   // Remount the form when the stored profile arrives so its fields start from it.
   return (
     <Form
@@ -103,13 +105,14 @@ function Form({
   const [custom, setCustom] = useState("");
   const [msg, setMsg] = useState("");
   const [saving, setSaving] = useState(false);
+  const tx = useTx();
 
   const toggle = (s: string) => setSkills((xs) => (xs.includes(s) ? xs.filter((x) => x !== s) : xs.length < 8 ? [...xs, s] : xs));
   const valid = name.trim() && headline.trim() && skills.length > 0;
 
   async function save() {
     setSaving(true);
-    setMsg("Sign the profile in your wallet. Signing is free and sends no transaction.");
+    setMsg(tx("Sign the profile in your wallet. Signing is free and sends no transaction.", "Profili cüzdanında imzala. İmza ücretsizdir, işlem göndermez."));
     try {
       await signedPost(`/api/experts/${address}/profile`, "save-profile", "0", {
         name: name.trim(),
@@ -122,7 +125,7 @@ function Form({
         qc.invalidateQueries({ queryKey: ["orcid-pending"] }),
       ]);
       if (next?.startsWith("/")) router.push(next);
-      else setMsg("Profile saved.");
+      else setMsg(tx("Profile saved.", "Profil kaydedildi."));
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -133,28 +136,28 @@ function Form({
   return (
     <>
       <PageHeader
-        title={initial ? "Your expert profile" : "Create your expert profile"}
-        sub="Companies see this when you join their project. You fill it in once and reuse it everywhere."
+        title={initial ? tx("Your expert profile", "Uzman profilin") : tx("Create your expert profile", "Uzman profilini oluştur")}
+        sub={tx("Companies see this when you join their project. You fill it in once and reuse it everywhere.", "Projelerine katıldığında şirketler bunu görür. Bir kez doldurursun, her yerde kullanılır.")}
       />
       <GithubCard address={address} link={link} pending={pending} available={githubAvailable} next={next} />
       <OrcidCard address={address} link={orcid} pending={orcidPending} available={orcidAvailable} next={next} />
       <div className="grid gap-6 lg:grid-cols-[1fr_18rem]">
         <div className="space-y-6 rounded-2xl border border-ink/10 bg-paper p-6">
-          <Field label="Full name">
+          <Field label={tx("Full name", "Ad soyad")}>
             <input className="field" value={name} maxLength={80} onChange={(e) => setName(e.target.value)} placeholder="Ayşe Demir" />
           </Field>
-          <Field label="Headline">
+          <Field label={tx("Headline", "Unvan")}>
             <input
               className="field"
               value={headline}
               maxLength={140}
               onChange={(e) => setHeadline(e.target.value)}
-              placeholder="Smart contract auditor, 5 years of Solidity"
+              placeholder={tx("Smart contract auditor, 5 years of Solidity", "Akıllı kontrat denetçisi, 5 yıl Solidity")}
             />
           </Field>
           <div className="space-y-2">
-            <div className="text-sm font-medium">Areas of expertise</div>
-            <p className="text-xs text-ink/55">Pick up to 8.</p>
+            <div className="text-sm font-medium">{tx("Areas of expertise", "Uzmanlık alanları")}</div>
+            <p className="text-xs text-ink/55">{tx("Pick up to 8.", "En fazla 8 tane seç.")}</p>
             <div className="flex flex-wrap gap-2">
               {[...new Set([...SKILLS, ...skills])].map((s) => (
                 <button
@@ -177,15 +180,25 @@ function Form({
                 setCustom("");
               }}
             >
-              <input className="field !py-1.5 text-sm" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="Add another skill" />
+              <input className="field !py-1.5 text-sm" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder={tx("Add another skill", "Başka bir beceri ekle")} />
               <button className="btn-ghost !py-1.5" type="submit">
-                Add
+                {tx("Add", "Ekle")}
               </button>
             </form>
           </div>
           <div className="flex flex-wrap items-center gap-4 border-t border-ink/10 pt-5">
             <button className="btn" disabled={!valid || saving} onClick={save}>
-              {saving ? "Saving…" : pending && orcidPending ? "Save and attach GitHub and ORCID" : pending ? "Save and attach GitHub" : orcidPending ? "Save and attach ORCID" : next ? "Save and continue" : "Save profile"}
+              {saving
+                ? tx("Saving…", "Kaydediliyor…")
+                : pending && orcidPending
+                  ? tx("Save and attach GitHub and ORCID", "Kaydet, GitHub ve ORCID'i ekle")
+                  : pending
+                    ? tx("Save and attach GitHub", "Kaydet ve GitHub'ı ekle")
+                    : orcidPending
+                      ? tx("Save and attach ORCID", "Kaydet ve ORCID'i ekle")
+                      : next
+                        ? tx("Save and continue", "Kaydet ve devam et")
+                        : tx("Save profile", "Profili kaydet")}
               {next && <Icon name="arrowRight" />}
             </button>
             {msg && <span className="text-sm text-ink/60">{msg}</span>}
@@ -200,7 +213,7 @@ function Form({
               </span>
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate font-semibold">{name || "Your name"}</span>
+                  <span className="truncate font-semibold">{name || tx("Your name", "Adın")}</span>
                   {(link || pending) && <GithubMark className="h-3.5 w-3.5 shrink-0 text-mint" />}
                   {(orcid || orcidPending) && <OrcidMark className="h-3.5 w-3.5 shrink-0" />}
                 </div>
@@ -209,7 +222,7 @@ function Form({
                 </div>
               </div>
             </div>
-            <p className="text-sm text-ink/70">{headline || "Your headline"}</p>
+            <p className="text-sm text-ink/70">{headline || tx("Your headline", "Unvanın")}</p>
             <div className="mt-3 flex flex-wrap gap-1">
               {skills.map((s) => (
                 <span key={s} className="rounded-full bg-ink/6 px-2 py-0.5 text-xs">
@@ -220,13 +233,16 @@ function Form({
           </div>
           <p className="px-1 text-xs leading-relaxed text-ink/50">
             {link || pending || orcid || orcidPending
-              ? `Verified: ${[
+              ? `${tx("Verified", "Doğrulandı")}: ${[
                   (link ?? pending) && `GitHub @${(link ?? pending)!.login}`,
                   (orcid ?? orcidPending) && `ORCID ${(orcid ?? orcidPending)!.orcid}`,
                 ]
                   .filter(Boolean)
-                  .join(", ")}. Name, headline and skills are still your own claims; quality is enforced by your stake and hidden check tasks.`
-              : "Kalibra does not verify these claims unless you connect GitHub or ORCID. Quality is enforced by your stake and hidden check tasks, not by the profile."}
+                  .join(", ")}. ${tx("Name, headline and skills are still your own claims; quality is enforced by your stake and hidden check tasks.", "Ad, unvan ve beceriler yine senin beyanın; kaliteyi stake'in ve gizli kontrol görevleri sağlar.")}`
+              : tx(
+                  "Kalibra does not verify these claims unless you connect GitHub or ORCID. Quality is enforced by your stake and hidden check tasks, not by the profile.",
+                  "GitHub ya da ORCID bağlamazsan Kalibra bu beyanları doğrulamaz. Kaliteyi profil değil, stake'in ve gizli kontrol görevleri sağlar.",
+                )}
           </p>
         </aside>
       </div>
@@ -270,6 +286,7 @@ function GithubCard({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const error = params.get("github_error");
+  const tx = useTx();
   // A freshly verified account that differs from the attached one is shown until it is saved.
   const shown = pending && pending.id !== link?.id ? pending : link;
   const back = next ? `/profile?next=${encodeURIComponent(next)}` : "/profile";
@@ -306,24 +323,27 @@ function GithubCard({
                 @{shown.login}
               </a>
               <Badge tone="open">
-                <Icon name="check" className="h-3 w-3" /> GitHub verified
+                <Icon name="check" className="h-3 w-3" /> {tx("GitHub verified", "GitHub doğrulandı")}
               </Badge>
-              {shown.simulated && <Badge tone="warn">Simulated (demo)</Badge>}
-              {shown === pending && <Badge tone="warn">Save your profile to attach it</Badge>}
+              {shown.simulated && <Badge tone="warn">{tx("Simulated (demo)", "Simüle (demo)")}</Badge>}
+              {shown === pending && <Badge tone="warn">{tx("Save your profile to attach it", "Eklemek için profilini kaydet")}</Badge>}
             </div>
             <div className="mt-0.5 text-xs text-ink/55">
               {shown.simulated
-                ? "Demo stand-in: no GitHub sign-in happened."
-                : `On GitHub since ${new Date(shown.accountCreatedAt).getFullYear()} · ${shown.publicRepos} public repos · ${shown.followers} followers`}
+                ? tx("Demo stand-in: no GitHub sign-in happened.", "Demo yerine geçen hesap: GitHub girişi yapılmadı.")
+                : tx(
+                    `On GitHub since ${new Date(shown.accountCreatedAt).getFullYear()} · ${shown.publicRepos} public repos · ${shown.followers} followers`,
+                    `${new Date(shown.accountCreatedAt).getFullYear()}'den beri GitHub'da · ${shown.publicRepos} açık repo · ${shown.followers} takipçi`,
+                  )}
             </div>
           </div>
           {shown === link ? (
             <button className="btn-ghost" disabled={busy} onClick={disconnect}>
-              {busy ? "Working…" : "Disconnect"}
+              {busy ? tx("Working…", "İşleniyor…") : tx("Disconnect", "Bağlantıyı kes")}
             </button>
           ) : (
             <a className="btn-ghost" href={connectHref}>
-              Use another account
+              {tx("Use another account", "Başka hesap kullan")}
             </a>
           )}
         </>
@@ -333,26 +353,29 @@ function GithubCard({
             <GithubMark className="h-6 w-6" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">Verify your GitHub account</div>
+            <div className="font-semibold">{tx("Verify your GitHub account", "GitHub hesabını doğrula")}</div>
             <div className="mt-0.5 text-xs text-ink/55">
               {available
-                ? "Companies see a verified badge with your account age and public work. We read only your public profile and keep no token."
+                ? tx(
+                    "Companies see a verified badge with your account age and public work. We read only your public profile and keep no token.",
+                    "Şirketler hesap yaşın ve açık çalışmalarınla doğrulanmış rozetini görür. Sadece açık profilini okuruz, token saklamayız.",
+                  )
                 : DEMO
-                  ? DEMO_VERIFY_TEXT
-                  : "GitHub verification is not switched on for this deployment yet."}
+                  ? tx(DEMO_VERIFY_TEXT, DEMO_VERIFY_TEXT_TR)
+                  : tx("GitHub verification is not switched on for this deployment yet.", "GitHub doğrulaması bu sitede henüz açık değil.")}
             </div>
           </div>
           {available ? (
             <a className="btn" href={connectHref}>
               <GithubMark className="h-4 w-4" />
-              Connect GitHub
+              {tx("Connect GitHub", "GitHub bağla")}
             </a>
           ) : DEMO ? (
             <DemoVerifyButton kind="github" address={address} />
           ) : (
             <button className="btn" disabled>
               <GithubMark className="h-4 w-4" />
-              Connect GitHub
+              {tx("Connect GitHub", "GitHub bağla")}
             </button>
           )}
         </>

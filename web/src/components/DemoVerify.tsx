@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTx } from "@/lib/i18n";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSignedPost } from "@/lib/api";
 
@@ -10,6 +11,7 @@ export function DemoVerifyButton({ kind, address }: { kind: "github" | "orcid"; 
   const signedPost = useSignedPost();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const tx = useTx();
   return (
     <span className="flex flex-col items-end gap-1">
       <button
@@ -28,7 +30,7 @@ export function DemoVerifyButton({ kind, address }: { kind: "github" | "orcid"; 
           }
         }}
       >
-        {busy ? "Linking…" : `Verify ${kind === "github" ? "GitHub" : "ORCID"} (demo)`}
+        {busy ? tx("Linking…", "Bağlanıyor…") : tx(`Verify ${kind === "github" ? "GitHub" : "ORCID"} (demo)`, `${kind === "github" ? "GitHub" : "ORCID"} doğrula (demo)`)}
       </button>
       {err && <span className="text-xs text-flame">{err}</span>}
     </span>
@@ -36,3 +38,4 @@ export function DemoVerifyButton({ kind, address }: { kind: "github" | "orcid"; 
 }
 
 export const DEMO_VERIFY_TEXT = "Demo site: one click links a simulated account, marked as simulated, so you can try projects that require it.";
+export const DEMO_VERIFY_TEXT_TR = "Demo sitesi: tek tıkla simüle bir hesap bağlanır ve simüle olarak işaretlenir; böylece bunu isteyen projeleri deneyebilirsin.";

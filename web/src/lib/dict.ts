@@ -1,4 +1,4 @@
-/** Interface copy in English and Turkish. The landing page, navigation and wallet buttons use it; app pages are English. */
+/** Interface copy in English and Turkish for the landing page, navigation and wallet buttons. App pages pick strings inline with useTx(). */
 export type Lang = "en" | "tr";
 export const LANG_COOKIE = "kalibra-lang";
 export const isLang = (v: unknown): v is Lang => v === "en" || v === "tr";
@@ -8,6 +8,7 @@ const en = {
   navCompanies: "For companies",
   connect: "Connect wallet",
   connecting: "Connecting…",
+  disconnect: "Disconnect",
   switchTo: "Switch to",
   tryDemo: "Try demo",
   tryDemoTitle: "Open the demo site: no wallet needed",
@@ -70,6 +71,7 @@ const tr: typeof en = {
   navCompanies: "Şirketler için",
   connect: "Cüzdan bağla",
   connecting: "Bağlanıyor…",
+  disconnect: "Bağlantıyı kes",
   switchTo: "Ağı değiştir:",
   tryDemo: "Demoyu dene",
   tryDemoTitle: "Demo sitesini aç: cüzdan gerekmez",

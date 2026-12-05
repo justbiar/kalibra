@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTx } from "@/lib/i18n";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useConnection, useReadContract } from "wagmi";
@@ -58,6 +59,7 @@ export function Workspace({ id }: { id: string }) {
   const status = pool ? poolStatus(pool, now) : null;
   const open = status?.tone === "open";
 
+  const tx = useTx();
   const pick = (c: Choice) => current && open && setDraft((d) => ({ ...d, [current.id]: { choice: c, activeMs } }));
 
   useEffect(() => {
@@ -71,28 +73,28 @@ export function Workspace({ id }: { id: string }) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  if (!valid) return <Empty title="Unknown project" />;
+  if (!valid) return <Empty title={tx("Unknown project", "Bilinmeyen proje")} />;
   if (!address) {
     return (
-      <Empty title="Connect your wallet" action={<ConnectButton />}>
-        Your workspace opens after you connect the wallet you staked with.
+      <Empty title={tx("Connect your wallet", "Cüzdanını bağla")} action={<ConnectButton />}>
+        {tx("Your workspace opens after you connect the wallet you staked with.", "Çalışma alanın, stake ettiğin cüzdanı bağlayınca açılır.")}
       </Empty>
     );
   }
   const error = (tasksQ.error || payoutQ.error)?.message;
   if (error) return <p className="text-sm text-red-600">{error}</p>;
-  if (!data) return <p className="text-sm text-ink/55">Loading workspace…</p>;
+  if (!data) return <p className="text-sm text-ink/55">{tx("Loading workspace…", "Çalışma alanı yükleniyor…")}</p>;
   if (!data.staked && Object.keys(data.answers).length === 0) {
     return (
       <Empty
-        title="You have not joined this project"
+        title={tx("You have not joined this project", "Bu projeye katılmadın")}
         action={
           <Link href={`/explore?pool=${id}`} className="btn">
-            View project and apply
+            {tx("View project and apply", "Projeyi gör ve başvur")}
           </Link>
         }
       >
-        Complete the application (profile and stake) to unlock its tasks.
+        {tx("Complete the application (profile and stake) to unlock its tasks.", "Görevleri açmak için başvuruyu (profil ve stake) tamamla.")}
       </Empty>
     );
   }
@@ -120,12 +122,17 @@ export function Workspace({ id }: { id: string }) {
 
   async function submit() {
     setSubmitting(true);
-    setMsg("Sign your answers in the wallet. Signing is free and sends no transaction.");
+    setMsg(tx("Sign your answers in the wallet. Signing is free and sends no transaction.", "Cevaplarını cüzdanında imzala. İmza ücretsizdir, işlem göndermez."));
     try {
       // The wallet signs the root of the batch; the contract can check that signature if a honeypot answer is wrong.
       const answersRoot = answersTree(draft).root;
       const r = await signedPost<{ accepted: number }>(`/api/pools/${id}/answers`, "submit-answers", id, { answersRoot }, { answers: draft });
-      setMsg(`${r.accepted} answer(s) submitted. They are paid in the next settlement, which you or the company can trigger.`);
+      setMsg(
+        tx(
+          `${r.accepted} answer(s) submitted. They are paid in the next settlement, which you or the company can trigger.`,
+          `${r.accepted} cevap gönderildi. Bir sonraki ödemede ödenir; ödemeyi sen ya da şirket başlatabilir.`,
+        ),
+      );
       setDraft({});
       refresh();
     } catch (e) {
@@ -140,21 +147,21 @@ export function Workspace({ id }: { id: string }) {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="space-y-1">
           <Link href="/work" className="flex items-center gap-1 text-sm text-ink/55 hover:text-ink">
-            <Icon name="arrowLeft" className="h-3.5 w-3.5" /> My work
+            <Icon name="arrowLeft" className="h-3.5 w-3.5" /> {tx("My work", "İşlerim")}
           </Link>
-          <h1 className="text-2xl font-semibold">{data.listing?.title ?? `Project #${id}`}</h1>
+          <h1 className="text-2xl font-semibold">{data.listing?.title ?? `${tx("Project", "Proje")} #${id}`}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-ink/55">
-            {data.listing?.companyName} · {usd(data.ratePerTask)} USDC per accepted answer
-            {status?.label && <Badge tone={status.tone}>{status.label}</Badge>}
-            {pool && open && <Badge>{timeLeft(pool.endTime, now)}</Badge>}
+            {data.listing?.companyName} · {usd(data.ratePerTask)} {tx("USDC per accepted answer", "USDC / kabul edilen cevap")}
+            {status?.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
+            {pool && open && <Badge>{tx(timeLeft(pool.endTime, now))}</Badge>}
           </div>
         </div>
         <div className="w-full max-w-xs space-y-1.5">
           <div className="flex justify-between text-xs text-ink/55">
             <span>
-              {done} of {total} tasks done
+              {tx(`${done} of ${total} tasks done`, `${total} görevden ${done} tamam`)}
             </span>
-            <span className="font-mono">active {(activeMs / 1000).toFixed(0)}s</span>
+            <span className="font-mono">{tx("active", "aktif")} {(activeMs / 1000).toFixed(0)}s</span>
           </div>
           <Progress value={done} max={total} />
         </div>
@@ -166,13 +173,13 @@ export function Workspace({ id }: { id: string }) {
             <div className="overflow-hidden rounded-2xl border border-ink/10 bg-paper">
               <div className="flex items-center justify-between border-b border-ink/10 px-5 py-3 text-xs text-ink/55">
                 <span>
-                  Task {total - todo.length + 1} of {total}
+                  {tx(`Task ${total - todo.length + 1} of ${total}`, `Görev ${total - todo.length + 1} / ${total}`)}
                 </span>
-                <span>Which response is better?</span>
+                <span>{tx("Which response is better?", "Hangi cevap daha iyi?")}</span>
               </div>
               <div className="space-y-5 p-5">
                 <div className="rounded-xl bg-canvas p-4">
-                  <div className="eyebrow mb-2">Prompt</div>
+                  <div className="eyebrow mb-2">{tx("Prompt", "Soru")}</div>
                   <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{current.prompt}</p>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">
@@ -183,36 +190,38 @@ export function Workspace({ id }: { id: string }) {
                       className="group flex flex-col rounded-xl border-2 border-ink/10 bg-white p-4 text-left transition hover:border-flame"
                     >
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="text-sm font-semibold">Response {c}</span>
+                        <span className="text-sm font-semibold">{tx("Response", "Cevap")} {c}</span>
                         <kbd className="rounded border border-ink/15 px-1.5 font-mono text-[11px] text-ink/50">{i + 1}</kbd>
                       </div>
                       <p className="flex-1 whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{c === "A" ? current.a : current.b}</p>
                       <span className="mt-4 rounded-full bg-ink/5 py-2 text-center text-sm font-medium transition group-hover:bg-flame group-hover:text-white">
-                        {c} is better
+                        {tx(`${c} is better`, `${c} daha iyi`)}
                       </span>
                     </button>
                   ))}
                 </div>
-                <p className="text-xs text-ink/45">Shortcuts: 1 or A, 2 or B. Take your time: answers under 3 active seconds are not paid.</p>
+                <p className="text-xs text-ink/45">{tx("Shortcuts: 1 or A, 2 or B. Take your time: answers under 3 active seconds are not paid.", "Kısayollar: 1 ya da A, 2 ya da B. Acele etme: 3 aktif saniyenin altındaki cevaplar ödenmez.")}</p>
               </div>
             </div>
           ) : (
-            <Empty title={open ? "All tasks done" : "This project is no longer accepting answers"}>
+            <Empty title={open ? tx("All tasks done", "Tüm görevler bitti") : tx("This project is no longer accepting answers", "Bu proje artık cevap almıyor")}>
               {draftCount > 0
-                ? "Submit your answers to have them counted in the next payout."
+                ? tx("Submit your answers to have them counted in the next payout.", "Bir sonraki ödemede sayılması için cevaplarını gönder.")
                 : open
-                  ? "Your answers are in. Earnings show up here once the project settles an epoch."
-                  : "Earnings from settled epochs stay claimable below."}
+                  ? tx("Your answers are in. Earnings show up here once the project settles an epoch.", "Cevapların alındı. Proje bir dönemi kapatınca kazancın burada görünür.")
+                  : tx("Earnings from settled epochs stay claimable below.", "Kapanan dönemlerin kazancı aşağıda çekilebilir durumda kalır.")}
             </Empty>
           )}
 
           {data.staked && pool && pool.company.toLowerCase() !== address?.toLowerCase() && Object.values(data.answers).some((a) => a.epoch === undefined) && (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-flame/30 bg-flame/5 p-4 text-sm">
               <div className="min-w-0 flex-1">
-                <div className="font-semibold">{DEMO ? "Demo: settle this sample project yourself" : "Settle your answers"}</div>
+                <div className="font-semibold">{DEMO ? tx("Demo: settle this sample project yourself", "Demo: bu örnek projenin ödemesini kendin başlat") : tx("Settle your answers", "Cevaplarının ödemesini başlat")}</div>
                 <div className="text-xs text-ink/60">
-                  Any expert in the project can trigger settlement, so your pay never waits on the company. The operator grades the answers
-                  and posts the payout root; you claim after the {Math.round(pool.challengeWindow / 60) || 1} min veto window.
+                  {tx(
+                    `Any expert in the project can trigger settlement, so your pay never waits on the company. The operator grades the answers and posts the payout root; you claim after the ${Math.round(pool.challengeWindow / 60) || 1} min veto window.`,
+                    `Projedeki her uzman ödemeyi başlatabilir, böylece ödemen şirketi beklemez. Operatör cevapları puanlar ve ödeme kökünü yazar; ${Math.round(pool.challengeWindow / 60) || 1} dk veto süresinden sonra çekersin.`,
+                  )}
                 </div>
               </div>
               <button
@@ -220,10 +229,15 @@ export function Workspace({ id }: { id: string }) {
                 disabled={submitting}
                 onClick={async () => {
                   setSubmitting(true);
-                  setMsg("Settling: the operator posts the payout root on chain…");
+                  setMsg(tx("Settling: the operator posts the payout root on chain…", "Ödeme başlatılıyor: operatör ödeme kökünü zincire yazıyor…"));
                   try {
                     const r = await signedPost<{ epoch: number; total: string; paidAnswers: number }>(`/api/pools/${id}/settle`, "settle", id, {});
-                    setMsg(`Epoch ${r.epoch}: ${r.paidAnswers} answer(s) paid. Claim below once the veto window ends.`);
+                    setMsg(
+                      tx(
+                        `Epoch ${r.epoch}: ${r.paidAnswers} answer(s) paid. Claim below once the veto window ends.`,
+                        `Dönem ${r.epoch}: ${r.paidAnswers} cevap ödendi. Veto süresi bitince aşağıdan çek.`,
+                      ),
+                    );
                     tasksQ.refetch();
                     payoutQ.refetch();
                   } catch (e) {
@@ -233,21 +247,21 @@ export function Workspace({ id }: { id: string }) {
                   }
                 }}
               >
-                {submitting ? "Settling…" : "Settle now"}
+                {submitting ? tx("Settling…", "Başlatılıyor…") : tx("Settle now", "Ödemeyi şimdi başlat")}
               </button>
             </div>
           )}
 
           {answeredCount > 0 && (
             <div className="rounded-2xl border border-ink/10 bg-paper">
-              <div className="border-b border-ink/10 px-5 py-3 text-sm font-semibold">Submitted answers</div>
+              <div className="border-b border-ink/10 px-5 py-3 text-sm font-semibold">{tx("Submitted answers", "Gönderilen cevaplar")}</div>
               <table className="w-full text-sm">
                 <thead className="text-left text-xs text-ink/50">
                   <tr>
-                    <th className="px-5 py-2 font-normal">Task</th>
-                    <th className="font-normal">Choice</th>
-                    <th className="font-normal">Active</th>
-                    <th className="pr-5 font-normal">Status</th>
+                    <th className="px-5 py-2 font-normal">{tx("Task", "Görev")}</th>
+                    <th className="font-normal">{tx("Choice", "Seçim")}</th>
+                    <th className="font-normal">{tx("Active", "Aktif")}</th>
+                    <th className="pr-5 font-normal">{tx("Status", "Durum")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -258,11 +272,11 @@ export function Workspace({ id }: { id: string }) {
                       <td className="font-mono text-xs">{(a.activeMs / 1000).toFixed(1)}s</td>
                       <td className="pr-5">
                         {a.epoch === undefined ? (
-                          <Badge>Awaiting settlement</Badge>
+                          <Badge>{tx("Awaiting settlement", "Ödeme bekliyor")}</Badge>
                         ) : a.paid ? (
-                          <Badge tone="open">Paid · epoch {a.epoch}</Badge>
+                          <Badge tone="open">{tx("Paid · epoch", "Ödendi · dönem")} {a.epoch}</Badge>
                         ) : (
-                          <Badge tone="flame">Not paid: {a.reason}</Badge>
+                          <Badge tone="flame">{tx("Not paid:", "Ödenmedi:")} {a.reason}</Badge>
                         )}
                       </td>
                     </tr>
@@ -275,9 +289,9 @@ export function Workspace({ id }: { id: string }) {
 
         <aside className="space-y-4">
           <div className="space-y-3 rounded-2xl border border-ink/10 bg-paper p-5">
-            <div className="text-sm font-semibold">This session</div>
+            <div className="text-sm font-semibold">{tx("This session", "Bu oturum")}</div>
             {draftCount === 0 ? (
-              <p className="text-sm text-ink/55">Pick a response to start. Answers are collected here and signed together.</p>
+              <p className="text-sm text-ink/55">{tx("Pick a response to start. Answers are collected here and signed together.", "Başlamak için bir cevap seç. Cevaplar burada toplanır ve birlikte imzalanır.")}</p>
             ) : (
               <ul className="max-h-48 space-y-1.5 overflow-y-auto text-sm">
                 {Object.entries(draft).map(([taskId, d]) => (
@@ -286,7 +300,7 @@ export function Workspace({ id }: { id: string }) {
                     <span className="min-w-0 flex-1 truncate text-ink/70">{taskById[taskId]?.prompt}</span>
                     <button
                       className="text-xs text-ink/40 hover:text-ink"
-                      aria-label="Undo answer"
+                      aria-label={tx("Undo answer", "Cevabı geri al")}
                       onClick={() =>
                         setDraft((x) => {
                           const { [taskId]: _removed, ...rest } = x;
@@ -302,27 +316,31 @@ export function Workspace({ id }: { id: string }) {
               </ul>
             )}
             <button className="btn w-full" disabled={draftCount === 0 || submitting || !open} onClick={submit}>
-              {submitting ? "Submitting…" : `Sign and submit ${draftCount || ""} answer${draftCount === 1 ? "" : "s"}`}
+              {submitting
+                ? tx("Submitting…", "Gönderiliyor…")
+                : tx(`Sign and submit ${draftCount || ""} answer${draftCount === 1 ? "" : "s"}`, `${draftCount || ""} cevabı imzala ve gönder`)}
             </button>
             {msg && <p className="text-xs text-ink/60">{msg}</p>}
           </div>
 
           <div className="space-y-3">
-            <StatCard label="Claimable now" value={`${usd(claimable)} USDC`} accent={claimable > 0n} />
+            <StatCard label={tx("Claimable now", "Şimdi çekilebilir")} value={`${usd(claimable)} USDC`} accent={claimable > 0n} />
             <div className="grid grid-cols-2 gap-3">
-              <StatCard label="In review" value={usd(inReview)} />
-              <StatCard label="Claimed" value={usd(claimedAmt)} />
+              <StatCard label={tx("In review", "İncelemede")} value={usd(inReview)} />
+              <StatCard label={tx("Claimed", "Çekilen")} value={usd(claimedAmt)} />
             </div>
             {pending && inReview > 0n && (
               <p className="text-xs text-ink/55">
-                The company can veto the latest payout until {new Date(pending.finalizesAt * 1000).toLocaleTimeString()}. After that you
-                can claim it.
+                {tx(
+                  `The company can veto the latest payout until ${new Date(pending.finalizesAt * 1000).toLocaleTimeString()}. After that you can claim it.`,
+                  `Şirket son ödemeyi ${new Date(pending.finalizesAt * 1000).toLocaleTimeString()} saatine kadar veto edebilir. Sonra çekebilirsin.`,
+                )}
               </p>
             )}
             {claimable > 0n && payoutQ.data?.mine && (
               <TxButton
                 full
-                label={`Claim ${usd(claimable)} USDC`}
+                label={tx(`Claim ${usd(claimable)} USDC`, `${usd(claimable)} USDC çek`)}
                 request={() => ({
                   address: POOL_ADDRESS as `0x${string}`,
                   abi: kalibraPoolAbi,
@@ -335,13 +353,16 @@ export function Workspace({ id }: { id: string }) {
           </div>
 
           <div className="space-y-2 rounded-2xl bg-ink p-5 text-sm text-paper/80">
-            <div className="font-semibold text-paper">Guidelines</div>
-            <p>Judge accuracy first, then clarity. Some tasks have a known answer and check your attention.</p>
+            <div className="font-semibold text-paper">{tx("Guidelines", "Yönergeler")}</div>
+            <p>{tx("Judge accuracy first, then clarity. Some tasks have a known answer and check your attention.", "Önce doğruluğa, sonra açıklığa bak. Bazı görevlerin cevabı bilinir ve dikkatini ölçer.")}</p>
             <p>
-              A wrong answer on a check task slashes your stake. Data you see was redacted in the company&apos;s browser before upload.
+              {tx(
+                "A wrong answer on a check task slashes your stake. Data you see was redacted in the company's browser before upload.",
+                "Kontrol görevinde yanlış cevap stake'inden kesilir. Gördüğün veri yüklemeden önce şirketin tarayıcısında redakte edildi.",
+              )}
             </p>
             <a className="flex items-center gap-1 text-xs text-paper/60 underline" href={`${EXPLORER}/address/${POOL_ADDRESS}`} target="_blank" rel="noreferrer">
-              Escrow contract <Icon name="external" className="h-3 w-3" />
+              {tx("Escrow contract", "Escrow kontratı")} <Icon name="external" className="h-3 w-3" />
             </a>
           </div>
         </aside>

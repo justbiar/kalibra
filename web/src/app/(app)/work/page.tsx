@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTx } from "@/lib/i18n";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -19,13 +20,14 @@ export default function WorkPage() {
   const pos = useMyPositions(ids);
   const now = useNow();
   const [tab, setTab] = useState<"active" | "past">("active");
+  const tx = useTx();
 
   if (!address) {
     return (
       <>
-        <PageHeader title="My work" />
-        <Empty title="Connect your wallet" action={<ConnectButton />}>
-          Projects you joined show up here.
+        <PageHeader title={tx("My work", "İşlerim")} />
+        <Empty title={tx("Connect your wallet", "Cüzdanını bağla")} action={<ConnectButton />}>
+          {tx("Projects you joined show up here.", "Katıldığın projeler burada görünür.")}
         </Empty>
       </>
     );
@@ -38,12 +40,12 @@ export default function WorkPage() {
 
   return (
     <>
-      <PageHeader title="My work" sub="Projects you staked into. Open one to work through its tasks." />
+      <PageHeader title={tx("My work", "İşlerim")} sub={tx("Projects you staked into. Open one to work through its tasks.", "Stake ettiğin projeler. Görevlerini yapmak için birini aç.")} />
       <div className="mb-5 flex gap-1 border-b border-ink/10">
         {(
           [
-            ["active", `Active (${active.length})`],
-            ["past", `Finished (${past.length})`],
+            ["active", `${tx("Active", "Aktif")} (${active.length})`],
+            ["past", `${tx("Finished", "Biten")} (${past.length})`],
           ] as const
         ).map(([k, label]) => (
           <button
@@ -56,17 +58,17 @@ export default function WorkPage() {
         ))}
       </div>
       {pools.isLoading || pos.isLoading ? (
-        <p className="text-sm text-ink/55">Loading your projects…</p>
+        <p className="text-sm text-ink/55">{tx("Loading your projects…", "Projelerin yükleniyor…")}</p>
       ) : rows.length === 0 ? (
         <Empty
-          title={tab === "active" ? "No active projects" : "Nothing finished yet"}
+          title={tab === "active" ? tx("No active projects", "Aktif proje yok") : tx("Nothing finished yet", "Henüz biten proje yok")}
           action={
             <Link href="/explore" className="btn">
-              Explore projects
+              {tx("Explore projects", "Projeleri keşfet")}
             </Link>
           }
         >
-          Find a project, complete the 3-step application and your tasks appear here.
+          {tx("Find a project, complete the 3-step application and your tasks appear here.", "Bir proje bul, 3 adımlık başvuruyu tamamla; görevlerin burada görünür.")}
         </Empty>
       ) : (
         <div className="space-y-3">
@@ -87,6 +89,7 @@ function WorkRow({ p, address, now, stake }: { p: PoolSummary; address: string; 
   const total = tasks.data?.tasks.length ?? p.taskCount;
   const answered = Object.keys(tasks.data?.answers ?? {}).length;
   const status = poolStatus(p, now);
+  const tx = useTx();
   return (
     <Link
       href={`/work/${p.id}`}
@@ -96,23 +99,23 @@ function WorkRow({ p, address, now, stake }: { p: PoolSummary; address: string; 
       <div className="min-w-[12rem] flex-1">
         <div className="flex items-center gap-2">
           <span className="font-semibold">{poolTitle(p)}</span>
-          {status.label && <Badge tone={status.tone}>{status.label}</Badge>}
+          {status.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
         </div>
         <div className="text-sm text-ink/55">
-          {p.listing?.companyName} · {usd(p.ratePerTask)} USDC / answer · {timeLeft(p.endTime, now)}
+          {p.listing?.companyName} · {usd(p.ratePerTask)} {tx("USDC / answer", "USDC / cevap")} · {tx(timeLeft(p.endTime, now))}
         </div>
       </div>
       <div className="w-48 space-y-1.5">
         <div className="flex justify-between text-xs text-ink/55">
           <span>
-            {answered} of {total} tasks
+            {tx(`${answered} of ${total} tasks`, `${total} görevden ${answered}`)}
           </span>
-          <span>stake {usd(stake)}</span>
+          <span>{tx("stake", "stake")} {usd(stake)}</span>
         </div>
         <Progress value={answered} max={total} />
       </div>
       <span className="btn-ghost !py-2">
-        Open workspace <Icon name="arrowRight" />
+        {tx("Open workspace", "Çalışma alanını aç")} <Icon name="arrowRight" />
       </span>
     </Link>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTx } from "@/lib/i18n";
 import Link from "next/link";
 import { useConnection } from "wagmi";
 import { kalibraPoolAbi } from "@/lib/abi";
@@ -20,18 +21,19 @@ export default function CompanyPage() {
   const { address } = useConnection();
   const pools = usePoolList();
   const now = useNow();
+  const tx = useTx();
 
   const newBtn = (
     <Link href="/company/new" className="btn">
-      <Icon name="plus" /> Post a project
+      <Icon name="plus" /> {tx("Post a project", "Proje aç")}
     </Link>
   );
   if (!address) {
     return (
       <>
-        <PageHeader title="My projects" action={newBtn} />
-        <Empty title="Connect your company wallet" action={<ConnectButton />}>
-          Projects are owned by the wallet that funded them.
+        <PageHeader title={tx("My projects", "Projelerim")} action={newBtn} />
+        <Empty title={tx("Connect your company wallet", "Şirket cüzdanını bağla")} action={<ConnectButton />}>
+          {tx("Projects are owned by the wallet that funded them.", "Projeler, bütçesini yatıran cüzdana aittir.")}
         </Empty>
       </>
     );
@@ -42,18 +44,22 @@ export default function CompanyPage() {
 
   return (
     <>
-      <PageHeader title="My projects" sub="Settle answers into payouts, veto a wrong payout, and close finished projects." action={newBtn} />
+      <PageHeader
+        title={tx("My projects", "Projelerim")}
+        sub={tx("Settle answers into payouts, veto a wrong payout, and close finished projects.", "Cevapları ödemeye dönüştür, yanlış ödemeyi veto et, biten projeleri kapat.")}
+        action={newBtn}
+      />
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Projects" value={mine.length} />
-        <StatCard label="In escrow" value={`${usd(total("budget"))} USDC`} />
-        <StatCard label="Claimed by experts" value={`${usd(total("claimed"))} USDC`} />
-        <StatCard label="Experts working" value={mine.reduce((s, p) => s + p.experts, 0)} />
+        <StatCard label={tx("Projects", "Projeler")} value={mine.length} />
+        <StatCard label={tx("In escrow", "Escrow'da")} value={`${usd(total("budget"))} USDC`} />
+        <StatCard label={tx("Claimed by experts", "Uzmanların çektiği")} value={`${usd(total("claimed"))} USDC`} />
+        <StatCard label={tx("Experts working", "Çalışan uzman")} value={mine.reduce((s, p) => s + p.experts, 0)} />
       </div>
       {pools.isLoading ? (
         <p className="text-sm text-ink/55">Loading…</p>
       ) : mine.length === 0 ? (
-        <Empty title="No projects yet" action={newBtn}>
-          Write your tasks, hide a few check tasks, and lock the budget in escrow. Experts can apply right after.
+        <Empty title={tx("No projects yet", "Henüz proje yok")} action={newBtn}>
+          {tx("Write your tasks, hide a few check tasks, and lock the budget in escrow. Experts can apply right after.", "Görevlerini yaz, birkaç gizli kontrol görevi ekle ve bütçeyi escrow'a kilitle. Uzmanlar hemen başvurabilir.")}
         </Empty>
       ) : (
         <div className="space-y-3">
@@ -63,7 +69,7 @@ export default function CompanyPage() {
         </div>
       )}
       <p className="mt-6 text-xs text-ink/45">
-        Escrow contract:{" "}
+        {tx("Escrow contract:", "Escrow kontratı:")}{" "}
         <a className="underline" href={`${EXPLORER}/address/${POOL_ADDRESS}`} target="_blank" rel="noreferrer">
           {POOL_ADDRESS}
         </a>
@@ -76,6 +82,7 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
   const signedPost = useSignedPost();
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const tx = useTx();
   const status = poolStatus(p, now);
   const budget = BigInt(p.budget);
   const claimed = BigInt(p.claimed);
@@ -84,7 +91,7 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
 
   async function settle() {
     setBusy(true);
-    setMsg("Sign in your wallet. The operator then posts the payout root on chain…");
+    setMsg(tx("Sign in your wallet. The operator then posts the payout root on chain…", "Cüzdanında imzala. Sonra operatör ödeme kökünü zincire yazar…"));
     try {
       const r = await signedPost<{ epoch: number; total: string; postTx: string; paidAnswers: number; slashes: unknown[] }>(
         `/api/pools/${p.id}/settle`,
@@ -92,7 +99,12 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
         p.id,
         {},
       );
-      setMsg(`Epoch ${r.epoch}: ${r.paidAnswers} answers paid, ${r.slashes.length} expert(s) slashed, ${usd(r.total)} USDC cumulative.`);
+      setMsg(
+        tx(
+          `Epoch ${r.epoch}: ${r.paidAnswers} answers paid, ${r.slashes.length} expert(s) slashed, ${usd(r.total)} USDC cumulative.`,
+          `Dönem ${r.epoch}: ${r.paidAnswers} cevap ödendi, ${r.slashes.length} uzmandan kesinti, toplam ${usd(r.total)} USDC.`,
+        ),
+      );
       onChange();
     } catch (e) {
       setMsg((e as Error).message);
@@ -104,7 +116,7 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
   async function upload() {
     if (!draft) return;
     setBusy(true);
-    setMsg("Sign the task upload in your wallet…");
+    setMsg(tx("Sign the task upload in your wallet…", "Görev yüklemesini cüzdanında imzala…"));
     try {
       const r = (s: string) => redact(s).text;
       await signedPost(`/api/pools/${p.id}/tasks`, "upload-tasks", p.id, {
@@ -115,7 +127,7 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
         salt: draft.salt,
       });
       localStorage.removeItem(draftKey(p.id));
-      setMsg("Tasks uploaded. The project is now listed.");
+      setMsg(tx("Tasks uploaded. The project is now listed.", "Görevler yüklendi. Proje artık listede."));
       onChange();
     } catch (e) {
       setMsg((e as Error).message);
@@ -130,45 +142,45 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
         <div>
           <div className="flex items-center gap-2">
             <span className="font-semibold">{poolTitle(p)}</span>
-            {status.label && <Badge tone={status.tone}>{status.label}</Badge>}
-            {p.hasPendingRoot && <Badge tone="warn">Payout in veto window</Badge>}
-            {!p.listing && <Badge tone="flame">Tasks not uploaded</Badge>}
+            {status.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
+            {p.hasPendingRoot && <Badge tone="warn">{tx("Payout in veto window", "Ödeme veto süresinde")}</Badge>}
+            {!p.listing && <Badge tone="flame">{tx("Tasks not uploaded", "Görevler yüklenmedi")}</Badge>}
           </div>
           <div className="text-sm text-ink/55">
-            #{p.id} · {p.listing?.category ?? "unlisted"} · {usd(p.ratePerTask)} USDC / answer · {timeLeft(p.endTime, now)}
+            #{p.id} · {p.listing?.category ?? tx("unlisted", "listelenmedi")} · {usd(p.ratePerTask)} {tx("USDC / answer", "USDC / cevap")} · {tx(timeLeft(p.endTime, now))}
           </div>
         </div>
         {p.listing && (
           <Link href={`/explore?pool=${p.id}`} className="flex items-center gap-1 text-sm text-ink/55 hover:text-ink">
-            View listing <Icon name="arrowRight" className="h-3.5 w-3.5" />
+            {tx("View listing", "İlanı gör")} <Icon name="arrowRight" className="h-3.5 w-3.5" />
           </Link>
         )}
       </div>
 
       <div className="grid gap-4 sm:grid-cols-4">
-        <Mini k="Budget left" v={`${usd(budget)} USDC`} />
-        <Mini k="Claimed" v={`${usd(claimed)} USDC`} />
-        <Mini k="Experts" v={String(p.experts)} />
-        <Mini k="Tasks" v={String(p.taskCount)} />
+        <Mini k={tx("Budget left", "Kalan bütçe")} v={`${usd(budget)} USDC`} />
+        <Mini k={tx("Claimed", "Çekilen")} v={`${usd(claimed)} USDC`} />
+        <Mini k={tx("Experts", "Uzmanlar")} v={String(p.experts)} />
+        <Mini k={tx("Tasks", "Görevler")} v={String(p.taskCount)} />
       </div>
       <Progress value={Number(claimed)} max={Number(budget + claimed)} />
 
       <div className="flex flex-wrap items-start gap-3 border-t border-ink/10 pt-4">
         {!p.listing && draft && (
           <button className="btn" disabled={busy} onClick={upload}>
-            Upload tasks
+            {tx("Upload tasks", "Görevleri yükle")}
           </button>
         )}
-        {!p.listing && !draft && <span className="text-xs text-ink/50">The task draft for this project is not in this browser.</span>}
+        {!p.listing && !draft && <span className="text-xs text-ink/50">{tx("The task draft for this project is not in this browser.", "Bu projenin görev taslağı bu tarayıcıda değil.")}</span>}
         {p.listing && !p.closed && (
           <button className="btn-ghost" disabled={busy} onClick={settle}>
-            Settle answers and post payout
+            {tx("Settle answers and post payout", "Cevapları puanla ve ödemeyi yaz")}
           </button>
         )}
         {p.hasPendingRoot && p.vetoes < 2 && (
           <TxButton
             variant="btn-dark"
-            label={`Veto pending payout (${2 - p.vetoes} left)`}
+            label={tx(`Veto pending payout (${2 - p.vetoes} left)`, `Bekleyen ödemeyi veto et (${2 - p.vetoes} hak)`)}
             request={() => ({ address: POOL_ADDRESS as `0x${string}`, abi: kalibraPoolAbi, functionName: "vetoRoot", args: [BigInt(p.id)] })}
             onConfirmed={onChange}
           />
@@ -176,13 +188,13 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
         {canClose && (
           <TxButton
             variant="btn-ghost"
-            label="Close and refund leftover"
+            label={tx("Close and refund leftover", "Kapat ve kalanı iade al")}
             request={() => ({ address: POOL_ADDRESS as `0x${string}`, abi: kalibraPoolAbi, functionName: "closePool", args: [BigInt(p.id)] })}
             onConfirmed={onChange}
           />
         )}
         <a className="ml-auto self-center text-xs text-ink/50 underline" href={`/api/pools/${p.id}/payouts`} target="_blank" rel="noreferrer">
-          Published leaf lists
+          {tx("Published leaf lists", "Yayımlanan yaprak listeleri")}
         </a>
       </div>
       {msg && <p className="break-all text-xs text-ink/65">{msg}</p>}

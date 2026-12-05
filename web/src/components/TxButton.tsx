@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTx } from "@/lib/i18n";
 import type { Abi, Address, TransactionReceipt } from "viem";
 import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import { EXPLORER } from "@/lib/wagmi";
@@ -25,6 +26,7 @@ export function TxButton({
 }) {
   const { writeContract, data: hash, isPending, error, reset } = useWriteContract();
   const receipt = useWaitForTransactionReceipt({ hash });
+  const tx = useTx();
 
   useEffect(() => {
     if (receipt.data?.status === "success") onConfirmed?.(receipt.data);
@@ -45,11 +47,11 @@ export function TxButton({
           if (r) writeContract(r as Parameters<typeof writeContract>[0]);
         }}
       >
-        {isPending ? "Confirm in wallet…" : receipt.isLoading ? "Waiting for block…" : label}
+        {isPending ? tx("Confirm in wallet…", "Cüzdanda onayla…") : receipt.isLoading ? tx("Waiting for block…", "Blok bekleniyor…") : label}
       </button>
       {hash && (
         <a className="block text-xs text-flame underline" href={`${EXPLORER}/tx/${hash}`} target="_blank">
-          {receipt.data?.status === "reverted" ? "Reverted" : receipt.isSuccess ? "Confirmed" : "Sent"}: {hash.slice(0, 10)}…
+          {receipt.data?.status === "reverted" ? tx("Reverted", "Geri döndü") : receipt.isSuccess ? tx("Confirmed", "Onaylandı") : tx("Sent", "Gönderildi")}: {hash.slice(0, 10)}…
         </a>
       )}
       {error && <p className="max-w-md text-xs text-red-600">{error.message.split("\n")[0]}</p>}

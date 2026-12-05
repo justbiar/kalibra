@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTx } from "@/lib/i18n";
 import { useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSignedPost } from "@/lib/api";
@@ -8,7 +9,7 @@ import type { OrcidLink } from "@/lib/market";
 import { Badge } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 import { DEMO } from "@/lib/demo";
-import { DEMO_VERIFY_TEXT, DemoVerifyButton } from "@/components/DemoVerify";
+import { DEMO_VERIFY_TEXT, DEMO_VERIFY_TEXT_TR, DemoVerifyButton } from "@/components/DemoVerify";
 
 /** The ORCID iD mark: a green circle with "iD". */
 export function OrcidMark({ className = "" }: { className?: string }) {
@@ -42,6 +43,7 @@ export function OrcidCard({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const error = params.get("orcid_error");
+  const tx = useTx();
   // A freshly verified iD that differs from the attached one is shown until it is saved.
   const shown = pending && pending.orcid !== link?.orcid ? pending : link;
   const back = next ? `/profile?next=${encodeURIComponent(next)}` : "/profile";
@@ -71,47 +73,50 @@ export function OrcidCard({
                 {shown.name ?? shown.orcid}
               </a>
               <Badge tone="open">
-                <Icon name="check" className="h-3 w-3" /> ORCID verified
+                <Icon name="check" className="h-3 w-3" /> {tx("ORCID verified", "ORCID doğrulandı")}
               </Badge>
-              {shown.simulated && <Badge tone="warn">Simulated (demo)</Badge>}
-              {shown === pending && <Badge tone="warn">Save your profile to attach it</Badge>}
+              {shown.simulated && <Badge tone="warn">{tx("Simulated (demo)", "Simüle (demo)")}</Badge>}
+              {shown === pending && <Badge tone="warn">{tx("Save your profile to attach it", "Eklemek için profilini kaydet")}</Badge>}
             </div>
             <div className="mt-0.5 font-mono text-xs text-ink/55">
               {shown.profileUrl.replace("https://", "")}
-              {shown.works !== null && <span className="font-sans"> · {shown.works} public works</span>}
+              {shown.works !== null && <span className="font-sans"> · {shown.works} {tx("public works", "açık yayın")}</span>}
             </div>
           </div>
           {shown === link ? (
             <button className="btn-ghost" disabled={busy} onClick={disconnect}>
-              {busy ? "Working…" : "Disconnect"}
+              {busy ? tx("Working…", "İşleniyor…") : tx("Disconnect", "Bağlantıyı kes")}
             </button>
           ) : (
             <a className="btn-ghost" href={connectHref}>
-              Use another iD
+              {tx("Use another iD", "Başka iD kullan")}
             </a>
           )}
         </>
       ) : (
         <>
           <div className="min-w-0 flex-1">
-            <div className="font-semibold">Verify your ORCID iD</div>
+            <div className="font-semibold">{tx("Verify your ORCID iD", "ORCID iD'ni doğrula")}</div>
             <div className="mt-0.5 text-xs text-ink/55">
               {available
-                ? "For researchers: companies see your verified ORCID iD and your count of public works. We read only your public record and keep no token."
+                ? tx(
+                    "For researchers: companies see your verified ORCID iD and your count of public works. We read only your public record and keep no token.",
+                    "Araştırmacılar için: şirketler doğrulanmış ORCID iD'ni ve açık yayın sayını görür. Sadece açık kaydını okuruz, token saklamayız.",
+                  )
                 : DEMO
-                  ? DEMO_VERIFY_TEXT
-                  : "ORCID verification is not switched on for this deployment yet."}
+                  ? tx(DEMO_VERIFY_TEXT, DEMO_VERIFY_TEXT_TR)
+                  : tx("ORCID verification is not switched on for this deployment yet.", "ORCID doğrulaması bu sitede henüz açık değil.")}
             </div>
           </div>
           {available ? (
             <a className="btn" href={connectHref}>
-              Connect ORCID
+              {tx("Connect ORCID", "ORCID bağla")}
             </a>
           ) : DEMO ? (
             <DemoVerifyButton kind="orcid" address={address} />
           ) : (
             <button className="btn" disabled>
-              Connect ORCID
+              {tx("Connect ORCID", "ORCID bağla")}
             </button>
           )}
         </>

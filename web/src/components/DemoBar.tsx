@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTx } from "@/lib/i18n";
 import { useT } from "@/lib/i18n";
 import { formatUnits } from "viem";
 import { useBalance, useConnect, useConnection, useConnectors } from "wagmi";
@@ -40,6 +41,7 @@ export function DemoBar() {
 
   // wagmi reconnects the demo wallet by itself on a first visit; fund it once when it is empty.
   const funding = useRef(false);
+  const tx = useTx();
   const empty = avax.data?.value === 0n;
   useEffect(() => {
     if (!DEMO || !empty || funding.current) return;
@@ -66,10 +68,10 @@ export function DemoBar() {
         <button
           onClick={() => fold(false)}
           className="fixed bottom-3 right-3 z-50 flex items-center gap-2 rounded-full bg-ink px-3 py-1.5 text-xs text-white shadow-lg"
-          aria-label="Show the demo bar"
+          aria-label={tx("Show the demo bar", "Demo çubuğunu göster")}
         >
           <span className="rounded-full bg-flame px-2 py-0.5 font-semibold">Demo</span>
-          <span className="capitalize text-white/80">{role}</span>
+          <span className="capitalize text-white/80">{role === "company" ? tx("company", "şirket") : tx("expert", "uzman")}</span>
           <span aria-hidden>▴</span>
         </button>
       </>
@@ -86,8 +88,10 @@ export function DemoBar() {
             Demo
           </span>
           <span className="hidden text-white/70 sm:inline">
-            Throwaway wallets in this browser · Demo USDC is an open test token
-            · real {ON_L1 ? CHAIN_NAME : "Fuji"} transactions
+            {tx(
+              `Throwaway wallets in this browser · Demo USDC is an open test token · real ${ON_L1 ? CHAIN_NAME : "Fuji"} transactions`,
+              `Bu tarayıcıda geçici cüzdanlar · Demo USDC açık bir test token'ı · gerçek ${ON_L1 ? CHAIN_NAME : "Fuji"} işlemleri`,
+            )}
           </span>
           {isConnected && (
             <>
@@ -98,7 +102,7 @@ export function DemoBar() {
                     onClick={() => switchTo(r)}
                     className={`px-2.5 py-0.5 capitalize ${role === r ? "bg-white text-ink" : "text-white/80 hover:bg-white/10"}`}
                   >
-                    {r}
+                    {r === "company" ? tx("company", "şirket") : tx("expert", "uzman")}
                   </button>
                 ))}
               </span>
@@ -115,24 +119,27 @@ export function DemoBar() {
               <button
                 className="underline"
                 onClick={async () => {
-                  setStatus("Topping up…");
+                  setStatus(tx("Topping up…", "Yükleniyor…"));
                   try {
                     const r = await fundDemoWallets();
-                    setStatus(r.funded.length ? "Topped up" : "Already funded");
+                    setStatus(r.funded.length ? tx("Topped up", "Yüklendi") : tx("Already funded", "Zaten dolu"));
                     qc.invalidateQueries();
                   } catch (e) {
                     setStatus((e as Error).message);
                   }
                 }}
               >
-                Top up
+                {tx("Top up", "Bakiye yükle")}
               </button>
               <button
                 className="text-white/60 underline"
                 onClick={() => {
                   if (
                     confirm(
-                      "Start over with two new demo wallets? The current ones and their demo projects are left behind.",
+                      tx(
+                        "Start over with two new demo wallets? The current ones and their demo projects are left behind.",
+                        "İki yeni demo cüzdanla baştan başlansın mı? Şimdiki cüzdanlar ve demo projeleri geride kalır.",
+                      ),
                     )
                   ) {
                     resetDemoWallets();
@@ -140,12 +147,12 @@ export function DemoBar() {
                   }
                 }}
               >
-                Reset
+                {tx("Reset", "Sıfırla")}
               </button>
             </>
           )}
           {status && <span className="text-white/80">{status}</span>}
-          <button onClick={() => fold(true)} className="ml-auto text-white/60 hover:text-white" aria-label="Fold the demo bar">
+          <button onClick={() => fold(true)} className="ml-auto text-white/60 hover:text-white" aria-label={tx("Fold the demo bar", "Demo çubuğunu katla")}>
             ▾
           </button>
         </div>
@@ -167,18 +174,19 @@ export function EnterDemoButton({
   const [busy, setBusy] = useState("");
   const qc = useQueryClient();
   const t = useT();
+  const tx = useTx();
   return (
     <button
       className={className}
       disabled={isPending || Boolean(busy) || !connectors[0]}
       onClick={async () => {
-        setBusy("Opening demo wallets…");
+        setBusy(tx("Opening demo wallets…", "Demo cüzdanları açılıyor…"));
         try {
           await connectAsync({
             connector: connectors[0],
             chainId: CHAIN.id,
           });
-          setBusy(`Funding with test ${GAS_SYMBOL} and Demo USDC…`);
+          setBusy(tx(`Funding with test ${GAS_SYMBOL} and Demo USDC…`, `Test ${GAS_SYMBOL} ve Demo USDC yükleniyor…`));
           await Promise.all([
             fundDemoWallets().catch(() => null), // the bar's Top up retries
             ensureDemoProfile().catch(() => null),
@@ -204,6 +212,7 @@ export function GetUsdcLink({
 }) {
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const tx = useTx();
   if (!DEMO) {
     return (
       <a
@@ -230,7 +239,7 @@ export function GetUsdcLink({
         }
       }}
     >
-      {busy ? "Sending Demo USDC…" : children}
+      {busy ? tx("Sending Demo USDC…", "Demo USDC gönderiliyor…") : children}
     </button>
   );
 }

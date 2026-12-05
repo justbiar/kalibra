@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTx } from "@/lib/i18n";
 import { redact, REDACTED } from "@/lib/redact";
 
 const SAMPLE = `Review this function and rate the answer quality.
@@ -11,12 +12,13 @@ Contact: ayse.demir@acme.com, +90 532 123 45 67`;
 export function RedactionBox({ onChange }: { onChange?: (redacted: string) => void }) {
   const [raw, setRaw] = useState(SAMPLE);
   const { text, hits } = useMemo(() => redact(raw), [raw]);
+  const tx = useTx();
 
   return (
     <div className="space-y-3">
       <div className="grid gap-3 md:grid-cols-2">
         <label className="space-y-1">
-          <span className="eyebrow">Raw task data (stays in your browser)</span>
+          <span className="eyebrow">{tx("Raw task data (stays in your browser)", "Ham görev verisi (tarayıcında kalır)")}</span>
           <textarea
             className="h-48 w-full rounded-2xl border border-ink/10 bg-white p-3 font-mono text-xs"
             value={raw}
@@ -27,7 +29,7 @@ export function RedactionBox({ onChange }: { onChange?: (redacted: string) => vo
           />
         </label>
         <div className="space-y-1">
-          <span className="eyebrow">What gets uploaded</span>
+          <span className="eyebrow">{tx("What gets uploaded", "Yüklenen")}</span>
           <pre className="h-48 overflow-auto whitespace-pre-wrap rounded-2xl border border-flame/40 bg-white p-3 font-mono text-xs">
             {text.split(REDACTED).map((part, i) => (
               <span key={i}>
@@ -40,8 +42,8 @@ export function RedactionBox({ onChange }: { onChange?: (redacted: string) => vo
       </div>
       <p className="text-xs text-ink/55">
         {hits.length === 0
-          ? "No secrets or personal data found."
-          : `${hits.length} item(s) redacted: ${[...new Set(hits.map((h) => h.kind))].join(", ")}`}
+          ? tx("No secrets or personal data found.", "Sır ya da kişisel veri bulunmadı.")
+          : `${tx(`${hits.length} item(s) redacted:`, `${hits.length} öğe redakte edildi:`)} ${[...new Set(hits.map((h) => h.kind))].join(", ")}`}
       </p>
     </div>
   );

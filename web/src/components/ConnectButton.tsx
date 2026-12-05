@@ -42,7 +42,7 @@ export function ConnectButton() {
     <button
       className="btn-dark font-mono"
       onClick={() => disconnect()}
-      title="Disconnect"
+      title={t.disconnect}
     >
       {address?.slice(0, 6)}…{address?.slice(-4)}
     </button>

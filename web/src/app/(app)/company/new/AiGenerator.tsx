@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTx } from "@/lib/i18n";
 import { useConnection } from "wagmi";
 import { useSignedPost } from "@/lib/api";
 import type { DraftTask } from "@/lib/sampleTasks";
@@ -27,10 +28,11 @@ export function AiGenerator({
   const [mode, setMode] = useState<"replace" | "append">("replace");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
+  const tx = useTx();
 
   async function generate() {
     setBusy(true);
-    setMsg("Sign the request in your wallet (free). Then Claude writes the tasks, which takes up to a minute…");
+    setMsg(tx("Sign the request in your wallet (free). Then Claude writes the tasks, which takes up to a minute…", "İsteği cüzdanında imzala (ücretsiz). Sonra Claude görevleri yazar, bu bir dakikayı bulabilir…"));
     try {
       const r = await signedPost<Result>("/api/generate-tasks", "generate-tasks", "0", {
         brief: brief.trim(),
@@ -40,7 +42,12 @@ export function AiGenerator({
         checks,
       });
       onTasks(r.tasks, mode);
-      setMsg(`${r.tasks.length} tasks drafted by ${r.model}. Review and edit them below. ${r.remainingToday} generation(s) left today.`);
+      setMsg(
+        tx(
+          `${r.tasks.length} tasks drafted by ${r.model}. Review and edit them below. ${r.remainingToday} generation(s) left today.`,
+          `${r.model} ${r.tasks.length} görev hazırladı. Aşağıda kontrol edip düzenle. Bugün ${r.remainingToday} üretim hakkın kaldı.`,
+        ),
+      );
     } catch (e) {
       setMsg((e as Error).message);
     } finally {
@@ -55,38 +62,40 @@ export function AiGenerator({
           <Icon name="bolt" />
         </span>
         <div>
-          <h2 className="font-semibold">Draft tasks with Claude</h2>
+          <h2 className="font-semibold">{tx("Draft tasks with Claude", "Görevleri Claude ile hazırla")}</h2>
           <p className="text-sm text-ink/60">
-            Describe what you want evaluated and how many tasks you need. Claude writes the prompts, the response pairs and the
-            check tasks with their correct answers. Nothing is final until you fund the project.
+            {tx(
+              "Describe what you want evaluated and how many tasks you need. Claude writes the prompts, the response pairs and the check tasks with their correct answers. Nothing is final until you fund the project.",
+              "Neyin değerlendirilmesini ve kaç görev istediğini anlat. Claude soruları, cevap çiftlerini ve doğru cevaplarıyla kontrol görevlerini yazar. Projeyi fonlayana kadar hiçbir şey kesin değil.",
+            )}
           </p>
         </div>
       </div>
       <label className="block space-y-1.5">
-        <span className="text-sm font-medium">What should experts evaluate?</span>
+        <span className="text-sm font-medium">{tx("What should experts evaluate?", "Uzmanlar neyi değerlendirmeli?")}</span>
         <textarea className="field h-24 text-sm" maxLength={3000} value={brief} onChange={(e) => setBrief(e.target.value)} />
       </label>
       <div className="grid gap-4 sm:grid-cols-4">
         <label className="space-y-1.5">
-          <span className="text-sm font-medium">Regular tasks: {count}</span>
+          <span className="text-sm font-medium">{tx("Regular tasks:", "Normal görev:")} {count}</span>
           <input type="range" min={1} max={20} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full accent-[var(--color-violet)]" />
         </label>
         <label className="space-y-1.5">
-          <span className="text-sm font-medium">Check tasks: {checks}</span>
+          <span className="text-sm font-medium">{tx("Check tasks:", "Kontrol görevi:")} {checks}</span>
           <input type="range" min={1} max={5} value={checks} onChange={(e) => setChecks(Number(e.target.value))} className="w-full accent-[var(--color-violet)]" />
         </label>
         <label className="space-y-1.5">
-          <span className="text-sm font-medium">Language</span>
+          <span className="text-sm font-medium">{tx("Language", "Dil")}</span>
           <select className="field !py-2 text-sm" value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option>English</option>
-            <option>Turkish</option>
+            <option value="English">{tx("English", "İngilizce")}</option>
+            <option value="Turkish">{tx("Turkish", "Türkçe")}</option>
           </select>
         </label>
         <label className="space-y-1.5">
-          <span className="text-sm font-medium">Current tasks</span>
+          <span className="text-sm font-medium">{tx("Current tasks", "Mevcut görevler")}</span>
           <select className="field !py-2 text-sm" value={mode} onChange={(e) => setMode(e.target.value as "replace" | "append")}>
-            <option value="replace">Replace them</option>
-            <option value="append">Keep and add</option>
+            <option value="replace">{tx("Replace them", "Değiştir")}</option>
+            <option value="append">{tx("Keep and add", "Koru ve ekle")}</option>
           </select>
         </label>
       </div>
@@ -97,13 +106,16 @@ export function AiGenerator({
           onClick={generate}
         >
           <Icon name="bolt" />
-          {busy ? "Generating…" : `Generate ${count + checks} tasks`}
+          {busy ? tx("Generating…", "Üretiliyor…") : tx(`Generate ${count + checks} tasks`, `${count + checks} görev üret`)}
         </button>
-        {!address && <span className="text-xs text-ink/55">Connect a wallet to use the generator.</span>}
+        {!address && <span className="text-xs text-ink/55">{tx("Connect a wallet to use the generator.", "Üreticiyi kullanmak için cüzdan bağla.")}</span>}
         {msg && <span className="text-xs text-ink/65">{msg}</span>}
       </div>
       <p className="text-[11px] text-ink/45">
-        Your brief is sent to Anthropic&apos;s API to draft the tasks. Generated text still goes through browser redaction before upload.
+        {tx(
+          "Your brief is sent to Anthropic's API to draft the tasks. Generated text still goes through browser redaction before upload.",
+          "Açıklaman görevleri hazırlamak için Anthropic API'sine gönderilir. Üretilen metin de yüklemeden önce tarayıcıda redakte edilir.",
+        )}
       </p>
     </div>
   );

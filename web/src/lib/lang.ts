@@ -10,3 +10,8 @@ export async function getLang(): Promise<Lang> {
 export async function getDict() {
   return DICT[await getLang()];
 }
+
+export async function getTx() {
+  const lang = await getLang();
+  return (en: string, tr: string) => (lang === "tr" ? tr : en);
+}
