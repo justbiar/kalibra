@@ -41,6 +41,14 @@
         [
           "Şirket ise parasının hangi etikete gittiğini göremiyor.",
           "Şirket ise parasının hangi etikete gittiğini göremiyor."
+        ],
+        [
+          "Ödeme de ayrı dert: Outlier PayPal ve Airtm ile ödüyor; PayPal ise Türkiye'de iki bin on altıdan beri yok.",
+          "Ödeme de ayrı dert: Outlier PayPal ve Airtm ile ödüyor; PayPal ise Türkiye'de 2016'dan beri yok."
+        ],
+        [
+          "Airtm'de para tanımadığın aracılardan geçer: kesinti yüksek, hesabın kimin işlemiyle eşleşeceği belli değil.",
+          "Airtm'de para tanımadığın aracılardan geçer: kesinti yüksek, hesabın kimin işlemiyle eşleşeceği belli değil."
         ]
       ]
     },
@@ -140,8 +148,21 @@
           "Şirket bütün cevapları indirir, her ödemeyi yeniden hesaplar; yanlışsa veto eder."
         ],
         [
-          "Uzman kazancını, kanıtıyla kendisi çeker.",
-          "Uzman kazancını, kanıtıyla kendisi çeker."
+          "Uzman kazancını doğrudan kontrattan, aracısız çeker; paranın kaynağını herkes görür.",
+          "Uzman kazancını doğrudan kontrattan, aracısız çeker; paranın kaynağını herkes görür."
+        ]
+      ]
+    },
+    {
+      "id": "s8-model",
+      "lines": [
+        [
+          "Gelir modeli basit: şirket bütçeyi yatırırken yüzde iki buçuk komisyonu kontrat keser.",
+          "Gelir modeli basit: şirket bütçeyi yatırırken %2,5 komisyonu kontrat keser."
+        ],
+        [
+          "Tavan yüzde on, kontratta yazılı; uzman kazandığının tamamını alır.",
+          "Tavan %10, kontratta yazılı; uzman kazandığının tamamını alır."
         ]
       ]
     },

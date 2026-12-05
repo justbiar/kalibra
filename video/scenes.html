@@ -75,7 +75,7 @@
     <div class="kicker a" data-at="0:0">Sorun</div>
     <div class="display a" data-at="0:0.1" style="font-size:130px;margin-top:20px;">Kör güven.</div>
   </div>
-  <div style="position:absolute;left:150px;right:150px;top:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;">
+  <div class="a" data-at="0:0" data-out="3:0" style="position:absolute;left:150px;right:150px;top:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;">
     <div class="card a" data-at="0:0.3" style="padding:40px;">
       <div class="num" style="font-size:84px;color:var(--flame);">?</div>
       <div style="font-size:36px;font-weight:700;margin-top:10px;">Ödeme</div>
@@ -92,6 +92,25 @@
       <div style="font-size:27px;margin-top:10px;color:rgba(11,10,12,.65);">Hangi etikete ödeme yaptığını göremez.</div>
     </div>
   </div>
+  <div style="position:absolute;left:150px;right:150px;top:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;">
+    <div class="card a" data-at="3:0.2" style="padding:40px;">
+      <div class="kicker" style="font-size:16px;">PayPal</div>
+      <div class="num" style="font-size:64px;color:var(--flame);margin-top:8px;">2016'dan beri yok</div>
+      <div style="font-size:25px;margin-top:10px;color:rgba(11,10,12,.65);">Türkiye'de lisans alamadı, hizmeti durdurdu.</div>
+      <div class="mono" style="font-size:15px;margin-top:14px;color:rgba(11,10,12,.4);">TechCrunch · 31 Mayıs 2016</div>
+    </div>
+    <div class="card a" data-at="4:0.2" style="padding:40px;">
+      <div class="kicker" style="font-size:16px;">Airtm · P2P</div>
+      <div style="font-size:30px;font-weight:700;margin-top:12px;line-height:1.35;">hizmet bedeli<br>+ aracı komisyonu<br>+ escrow ücreti</div>
+      <div class="mono" style="font-size:15px;margin-top:14px;color:rgba(11,10,12,.4);">Airtm yardım merkezi · oranlar değişken</div>
+    </div>
+    <div class="card a" data-at="4:2.6" style="padding:40px;">
+      <div class="kicker" style="font-size:16px;">Paranın kaynağı</div>
+      <div class="num" style="font-size:84px;margin-top:4px;">?</div>
+      <div style="font-size:25px;margin-top:6px;color:rgba(11,10,12,.65);">Tanımadığın bir aracının hesabı. Kimin işlemiyle eşleşeceğin belli değil.</div>
+    </div>
+  </div>
+  <div class="kicker a" data-at="3:0" style="position:absolute;left:150px;top:420px;">Outlier ödeme yolları: PayPal · Airtm · ACH (Outlier SSS)</div>
 </section>
 
 <!-- S3 solution -->
@@ -209,6 +228,30 @@
 </section>
 
 <!-- S8 avalanche + close -->
+<section class="scene" id="s8-model">
+  <div style="position:absolute;left:150px;top:150px;">
+    <div class="kicker a" data-at="0:0">Gelir modeli</div>
+    <div class="display a" data-at="0:0.2" style="font-size:112px;margin-top:16px;">Komisyon kontratta.</div>
+  </div>
+  <div style="position:absolute;left:150px;right:150px;top:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;">
+    <div class="card a" data-at="0:1.2" style="padding:40px;background:var(--flame);color:#fff;">
+      <div class="kicker" style="font-size:16px;color:rgba(255,255,255,.8);">Platform geliri</div>
+      <div class="num" style="font-size:120px;margin-top:6px;"><span class="count" data-to="2.5" data-dec="1" data-comma="1" data-at="0:1.2" data-pre="%" data-post="">%0</span></div>
+      <div style="font-size:25px;margin-top:6px;">Şirket bütçeyi yatırırken kontrat keser, hazineye gider.</div>
+    </div>
+    <div class="card a" data-at="1:0" style="padding:40px;">
+      <div class="kicker" style="font-size:16px;">Tavan</div>
+      <div class="num" style="font-size:120px;margin-top:6px;">%10</div>
+      <div class="mono" style="font-size:20px;margin-top:6px;color:rgba(11,10,12,.6);">MAX_FEE_BPS = 1000</div>
+    </div>
+    <div class="card a" data-at="1:2.4" style="padding:40px;">
+      <div class="kicker" style="font-size:16px;">Uzman</div>
+      <div class="num" style="font-size:120px;margin-top:6px;color:var(--mint);">%100</div>
+      <div style="font-size:25px;margin-top:6px;color:rgba(11,10,12,.65);">kazandığının tamamı, kesintisiz.</div>
+    </div>
+  </div>
+</section>
+
 <section class="scene" id="s8-avalanche">
   <div style="position:absolute;left:150px;right:150px;top:150px;display:grid;grid-template-columns:repeat(3,1fr);gap:34px;">
     <div class="card a" data-at="0:0.2" style="padding:36px;">
@@ -228,7 +271,7 @@
     <div class="serif" style="font-size:210px;line-height:1;">kalibra<span style="color:var(--flame)">.</span></div>
     <div style="font-size:36px;margin-top:10px;">Uzmanlığa adil ödeme, zincirde kanıtla.</div>
     <div class="mono" style="font-size:23px;color:rgba(11,10,12,.55);margin-top:24px;">kalibra.selfbiar.workers.dev · kalibra-demo.selfbiar.workers.dev · github.com/justbiar/kalibra</div>
-    <div style="font-size:16px;color:rgba(11,10,12,.4);margin-top:18px;">Seslendirme: ElevenLabs · Kaynaklar: Epoch AI, Bloomberg, Grand View Research, VC Post</div>
+    <div style="font-size:16px;color:rgba(11,10,12,.4);margin-top:18px;">Seslendirme: ElevenLabs · Kaynaklar: Epoch AI, Bloomberg, Grand View Research, VC Post, TechCrunch, Outlier SSS, Airtm yardım merkezi</div>
   </div>
 </section>
 
@@ -298,7 +341,8 @@ function render(t) {
     }
     for (const el of s.el.querySelectorAll(".count")) {
       const k = ease((lt - at(s, el.dataset.at)) / 1.4);
-      el.textContent = el.dataset.pre + (Number(el.dataset.to) * k).toFixed(Number(el.dataset.dec)) + el.dataset.post;
+      const v = (Number(el.dataset.to) * k).toFixed(Number(el.dataset.dec));
+      el.textContent = el.dataset.pre + (el.dataset.comma ? v.replace(".", ",") : v) + el.dataset.post;
     }
     s.spans.forEach(([a, b], i) => { if (lt >= a - 0.05 && lt <= b + 0.2) sub = s.lines[i]; });
     if (s.id === "s3-solution") {
