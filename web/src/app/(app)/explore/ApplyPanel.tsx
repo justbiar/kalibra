@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { QuizSection, useQuiz } from "./QuizSection";
 import { VerifiedDomain } from "@/components/VerifiedDomain";
 import { useTx } from "@/lib/i18n";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
@@ -47,6 +48,9 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
     .filter(Boolean)
     .join(tx(" and ", " ve "));
   const staked = (stake.data ?? 0n) > 0n;
+  const quiz = useQuiz(p.id, address, p.hasQuiz && Boolean(address));
+  const quizPassed = !p.hasQuiz || Boolean(quiz.data?.result?.passed);
+  const hourly = p.payMode === "hour";
   const status = poolStatus(p, now);
   const open = status.tone === "open";
   const steps = [
@@ -67,6 +71,15 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
             text: accessMet ? tx("Verified. This project accepts you.", "Doğrulandı. Bu proje seni kabul ediyor.") : tx(ACCESS[access].text),
           },
         ]),
+    ...(p.hasQuiz
+      ? [
+          {
+            done: quizPassed,
+            title: tx("Pass the qualification test", "Yetkinlik testini geç"),
+            text: tx("A short multiple-choice test. Unpaid, and failing costs nothing.", "Kısa bir çoktan seçmeli test. Ödemesiz, kalmanın bedeli yok."),
+          },
+        ]
+      : []),
     { done: staked, title: tx(`Stake ${usd(amount)} USDC`, `${usd(amount)} USDC stake et`), text: tx("Refunded when the project ends, unless you fail hidden quality checks.", "Gizli kalite kontrollerinde hile yapmazsan proje bitince geri ödenir.") },
   ];
   const doneCount = steps.filter((s) => s.done).length;
@@ -116,6 +129,12 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
       <Link href={`/profile?next=${encodeURIComponent(back)}`} className="btn w-full py-3">
         {access === "github" ? tx("Verify your GitHub account", "GitHub hesabını doğrula") : tx("Verify your ORCID iD", "ORCID iD'ni doğrula")} <Icon name="arrowRight" />
       </Link>
+    );
+  } else if (!quizPassed) {
+    cta = (
+      <a href="#quiz" className="btn w-full py-3">
+        {tx("Take the qualification test first", "Önce yetkinlik testini çöz")} <Icon name="arrowRight" />
+      </a>
     );
   } else if ((usdc.balance ?? 0n) < amount) {
     cta = (
@@ -171,13 +190,15 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
             <div className="flex flex-wrap gap-1.5">
               {status.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
               <Badge tone="violet">{l.category}</Badge>
+              {hourly && <Badge tone="violet">{tx("Hourly", "Saatlik")}</Badge>}
+              {p.hasQuiz && <Badge>{tx("Qualification test", "Yetkinlik testi")}</Badge>}
               <Badge tone={access === "open" ? "open" : "warn"}>{tx(ACCESS[access].short)}</Badge>
               <Badge>
                 <Icon name="clock" className="h-3 w-3" /> {tx(timeLeft(p.endTime, now))}
               </Badge>
             </div>
             <div className="grid grid-cols-3 gap-2 rounded-2xl bg-paper p-4 text-center">
-              <Metric k={tx("Per answer", "Cevap başı")} v={`${usd(p.ratePerTask)} USDC`} />
+              <Metric k={hourly ? tx("Per hour", "Saatlik") : tx("Per answer", "Cevap başı")} v={`${usd(p.ratePerTask)} USDC`} />
               <Metric k={tx("Tasks", "Görev")} v={String(p.taskCount)} />
               <Metric k={tx("Escrowed", "Escrow'da")} v={`${usd(p.budget)} USDC`} />
             </div>
@@ -214,6 +235,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
               ))}
             </ol>
           </section>
+          {p.hasQuiz && address && profile.data && accessMet && !staked && <QuizSection poolId={p.id} address={address} />}
 
           <Section title={tx("About the project", "Proje hakkında")}>
             <p className="whitespace-pre-wrap">{l.description}</p>

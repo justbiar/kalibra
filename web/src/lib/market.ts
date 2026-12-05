@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import type { PayMode } from "./quiz";
 import { formatUnits } from "viem";
 import { useConnection, useReadContract, useReadContracts } from "wagmi";
 import { kalibraPoolAbi } from "./abi";
@@ -23,6 +24,8 @@ export type PoolSummary = {
   company: string;
   companyDomain: string | null;
   listing: Listing | null;
+  payMode: PayMode;
+  hasQuiz: boolean;
   ratePerTask: string;
   taskCount: number;
   experts: number;
@@ -43,7 +46,7 @@ export type Profile = { name: string; headline: string; expertise: string[]; git
 
 export type Task = { id: string; prompt: string; a: string; b: string };
 export type SavedAnswer = { choice: Choice; activeMs: number; at: number; epoch?: number; paid?: boolean; reason?: string };
-export type TasksRes = { listing: Listing | null; tasks: Task[]; ratePerTask: string; answers: Record<string, SavedAnswer>; staked: boolean };
+export type TasksRes = { listing: Listing | null; tasks: Task[]; ratePerTask: string; payMode: PayMode; answers: Record<string, SavedAnswer>; staked: boolean };
 export type PayoutRes = {
   finalRoot: string;
   finalTotal: string;

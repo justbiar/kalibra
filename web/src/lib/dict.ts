@@ -6,6 +6,7 @@ export const isLang = (v: unknown): v is Lang => v === "en" || v === "tr";
 const en = {
   navExplore: "Explore projects",
   navCompanies: "For companies",
+  navDeck: "Deck",
   connect: "Connect wallet",
   connecting: "Connecting…",
   disconnect: "Disconnect",
@@ -69,6 +70,7 @@ const en = {
 const tr: typeof en = {
   navExplore: "Projeleri keşfet",
   navCompanies: "Şirketler için",
+  navDeck: "Sunum",
   connect: "Cüzdan bağla",
   connecting: "Bağlanıyor…",
   disconnect: "Bağlantıyı kes",

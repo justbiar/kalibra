@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { quizPayload } from "@/lib/quiz";
 import { DomainCard } from "./DomainCard";
 import { useTx } from "@/lib/i18n";
 import Link from "next/link";
@@ -127,6 +128,8 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
         tasks: draft.tasks.map((t) => ({ id: t.id, prompt: r(t.prompt), a: r(t.a), b: r(t.b) })),
         honeypots: draft.honeypots,
         salt: draft.salt,
+        payMode: draft.payMode ?? "task",
+        quiz: quizPayload(draft.quiz),
       });
       localStorage.removeItem(draftKey(p.id));
       setMsg(tx("Tasks uploaded. The project is now listed.", "Görevler yüklendi. Proje artık listede."));
@@ -149,7 +152,7 @@ function ProjectRow({ p, now, onChange }: { p: PoolSummary; now: bigint; onChang
             {!p.listing && <Badge tone="flame">{tx("Tasks not uploaded", "Görevler yüklenmedi")}</Badge>}
           </div>
           <div className="text-sm text-ink/55">
-            #{p.id} · {p.listing?.category ?? tx("unlisted", "listelenmedi")} · {usd(p.ratePerTask)} {tx("USDC / answer", "USDC / cevap")} · {tx(timeLeft(p.endTime, now))}
+            #{p.id} · {p.listing?.category ?? tx("unlisted", "listelenmedi")} · {usd(p.ratePerTask)} {p.payMode === "hour" ? tx("USDC / hour", "USDC / saat") : tx("USDC / answer", "USDC / cevap")} · {tx(timeLeft(p.endTime, now))}
           </div>
         </div>
         {p.listing && (

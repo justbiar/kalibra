@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 export const NAV_LINKS = [
   ["/explore", "navExplore"],
   ["/company", "navCompanies"],
+  ["/deck", "navDeck"],
 ] as const;
 
 const base = "hidden rounded-full px-3 py-1.5 text-sm transition sm:block";

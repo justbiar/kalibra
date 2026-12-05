@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import type { PayMode, QuizDraft } from "@/lib/quiz";
 import { useTx } from "@/lib/i18n";
 import type { DraftTask } from "@/lib/sampleTasks";
 import type { Listing } from "@/lib/market";
@@ -9,6 +10,8 @@ import { Icon } from "@/components/Icon";
 export type AssistantProject = {
   listing: Listing;
   ratePerTask: string;
+  payMode: PayMode;
+  quiz: QuizDraft | null;
   budget: string;
   minStake: string;
   hours: string;
@@ -109,7 +112,11 @@ export function AiAssistant({ onDraft, onManual }: { onDraft: (p: AssistantProje
             </div>
             <div className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
               <Fact k={tx("Tasks", "Görevler")} v={`${draft.tasks.length} (${draft.tasks.filter((t) => t.honeypot).length} ${tx("checks", "kontrol")})`} />
-              <Fact k={tx("Pay / answer", "Ödeme / cevap")} v={`${draft.ratePerTask} USDC`} />
+              <Fact
+                k={draft.payMode === "hour" ? tx("Pay / hour", "Ödeme / saat") : tx("Pay / answer", "Ödeme / cevap")}
+                v={`${draft.ratePerTask} USDC`}
+              />
+              <Fact k={tx("Qualification test", "Yetkinlik testi")} v={draft.quiz ? tx(`${draft.quiz.questions.length} questions`, `${draft.quiz.questions.length} soru`) : tx("none", "yok")} />
               <Fact k={tx("Budget", "Bütçe")} v={`${draft.budget} USDC`} />
               <Fact k={tx("Open for", "Açık kalma")} v={`${draft.hours} ${tx("h", "sa")}`} />
             </div>

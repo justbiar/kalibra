@@ -30,6 +30,7 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/answer
     if (!meta) throw new HttpError(404, "No tasks in this pool");
     const denied = await accessError(accessOf(meta.listing), account);
     if (denied) throw new HttpError(403, denied);
+    if (meta.quiz && !(await db.getQuizResult(id, account))?.passed) throw new HttpError(403, "Pass the qualification test first");
     if (stake === 0n) throw new HttpError(403, "Stake in the pool first");
     if (BigInt(Math.floor(Date.now() / 1000)) >= pool.endTime || pool.closed) throw new HttpError(409, "Pool has ended");
 

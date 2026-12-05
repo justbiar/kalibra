@@ -1,6 +1,8 @@
 "use client";
 
 import { GetUsdcLink } from "@/components/DemoBar";
+import { quizPayload, type PayMode, type QuizDraft } from "@/lib/quiz";
+import { QuizEditor, quizValid } from "./QuizEditor";
 import { useTx } from "@/lib/i18n";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -59,6 +61,8 @@ export default function NewProjectPage() {
   const [tasks, setTasks] = useState<DraftTask[]>(SAMPLE_TASKS);
   const [deposit, setDeposit] = useState("20");
   const [rate, setRate] = useState("1");
+  const [payMode, setPayMode] = useState<PayMode>("task");
+  const [quiz, setQuiz] = useState<QuizDraft | null>(null);
   const [minStake, setMinStake] = useState("2");
   const [hours, setHours] = useState("24");
   const [windowMin, setWindowMin] = useState("2");
@@ -88,7 +92,7 @@ export default function NewProjectPage() {
 
   const stepValid = [
     listing.title.trim() && listing.companyName.trim() && listing.description.trim(),
-    tasks.length > 0 && tasks.every((t) => t.prompt.trim() && t.a.trim() && t.b.trim()) && Object.keys(honeypots).length > 0,
+    tasks.length > 0 && tasks.every((t) => t.prompt.trim() && t.a.trim() && t.b.trim()) && Object.keys(honeypots).length > 0 && quizValid(quiz),
     depositWei > 0n && rateWei > 0n && Number(minStake) > 0 && Number(hours) > 0 && Number(windowMin) >= 1 && Number(windowMin) <= 10080,
     true,
   ];
@@ -105,6 +109,8 @@ export default function NewProjectPage() {
         tasks: draft.tasks.map((t) => ({ id: t.id, prompt: r(t.prompt), a: r(t.a), b: r(t.b) })),
         honeypots: draft.honeypots,
         salt: draft.salt,
+        payMode: draft.payMode ?? "task",
+        quiz: quizPayload(draft.quiz),
       });
       localStorage.removeItem(draftKey(poolId));
       setCreated({ poolId, uploaded: true });
@@ -118,6 +124,8 @@ export default function NewProjectPage() {
     setListing(p.listing);
     setTasks(p.tasks);
     setRate(p.ratePerTask);
+    setPayMode(p.payMode ?? "task");
+    setQuiz(p.quiz ? { questions: p.quiz.questions.map((x) => ({ prompt: x.prompt, options: [0, 1, 2, 3].map((j) => x.options[j] ?? "") })), answers: p.quiz.answers } : null);
     setDeposit(p.budget);
     setMinStake(p.minStake);
     setHours(p.hours);
@@ -369,6 +377,7 @@ export default function NewProjectPage() {
                 <Icon name="plus" /> {tx("Add task", "Görev ekle")}
               </button>
             </div>
+            <QuizEditor quiz={quiz} onChange={setQuiz} />
           </>
         )}
 
@@ -376,7 +385,18 @@ export default function NewProjectPage() {
           <>
             <div className="grid gap-4 sm:grid-cols-3">
               <NumField label={tx("Budget (USDC)", "Bütçe (USDC)")} value={deposit} onChange={setDeposit} />
-              <NumField label={tx("Pay per accepted answer (USDC)", "Kabul edilen cevap başı ödeme (USDC)")} value={rate} onChange={setRate} />
+              <label className="space-y-1.5">
+                <span className="text-sm font-medium">{tx("Pay style", "Ödeme şekli")}</span>
+                <select className="field" value={payMode} onChange={(e) => setPayMode(e.target.value as PayMode)}>
+                  <option value="task">{tx("Per accepted answer", "Kabul edilen cevap başına")}</option>
+                  <option value="hour">{tx("Per hour of active work", "Aktif çalışma saati başına")}</option>
+                </select>
+              </label>
+              <NumField
+                label={payMode === "hour" ? tx("Pay per hour (USDC)", "Saatlik ödeme (USDC)") : tx("Pay per accepted answer (USDC)", "Kabul edilen cevap başı ödeme (USDC)")}
+                value={rate}
+                onChange={setRate}
+              />
               <NumField label={tx("Expert stake (USDC)", "Uzman stake'i (USDC)")} value={minStake} onChange={setMinStake} />
               <NumField label={tx("Open for (hours)", "Açık kalma süresi (saat)")} value={hours} onChange={setHours} />
               <NumField label={tx("Veto window per payout (minutes)", "Ödeme başı veto süresi (dakika)")} value={windowMin} onChange={setWindowMin} />
@@ -384,7 +404,14 @@ export default function NewProjectPage() {
             <div className="grid gap-3 rounded-xl bg-canvas p-4 text-sm sm:grid-cols-3">
               <Line k={tx("Platform fee (2.5%)", "Platform payı (%2,5)")} v={`${usd(fee)} USDC`} />
               <Line k={tx("Escrowed for experts", "Uzmanlar için escrow'da")} v={`${usd(net)} USDC`} />
-              <Line k={tx("Covers", "Karşıladığı")} v={tx(`${coverage} paid answers (${paidTasks} regular tasks per expert)`, `${coverage} ücretli cevap (uzman başına ${paidTasks} normal görev)`)} />
+              <Line
+                k={tx("Covers", "Karşıladığı")}
+                v={
+                  payMode === "hour"
+                    ? tx(`${coverage} hours of active work (each answer counts at most 10 min)`, `${coverage} saat aktif çalışma (cevap başına en fazla 10 dk)`)
+                    : tx(`${coverage} paid answers (${paidTasks} regular tasks per expert)`, `${coverage} ücretli cevap (uzman başına ${paidTasks} normal görev)`)
+                }
+              />
             </div>
             <p className="text-xs text-ink/55">
               {tx(
@@ -409,7 +436,11 @@ export default function NewProjectPage() {
               <div className="space-y-2 text-sm">
                 <div className="eyebrow">{tx("Terms", "Koşullar")}</div>
                 <Line k={tx("Deposit", "Yatırılan")} v={tx(`${deposit} USDC (${usd(net)} after fee)`, `${deposit} USDC (pay sonrası ${usd(net)})`)} />
-                <Line k={tx("Pay per answer", "Cevap başı ödeme")} v={`${rate} USDC`} />
+                <Line
+                  k={payMode === "hour" ? tx("Pay per hour", "Saatlik ödeme") : tx("Pay per answer", "Cevap başı ödeme")}
+                  v={`${rate} USDC`}
+                />
+                <Line k={tx("Qualification test", "Yetkinlik testi")} v={quiz ? tx(`${quiz.questions.length} questions`, `${quiz.questions.length} soru`) : tx("none", "yok")} />
                 <Line k={tx("Expert stake", "Uzman stake'i")} v={`${minStake} USDC`} />
                 <Line k={tx("Open for", "Açık kalma")} v={tx(`${hours} hours`, `${hours} saat`)} />
                 <Line k={tx("Tasks", "Görevler")} v={tx(`${tasks.length} (${Object.keys(honeypots).length} check tasks)`, `${tasks.length} (${Object.keys(honeypots).length} kontrol görevi)`)} />
@@ -465,7 +496,7 @@ export default function NewProjectPage() {
                     const ev = parseEventLogs({ abi: kalibraPoolAbi, logs: receipt.logs, eventName: "PoolCreated" })[0];
                     if (!ev) return setStatus(tx("Funded, but the PoolCreated event was not found in the receipt.", "Fonlandı ama makbuzda PoolCreated olayı bulunamadı."));
                     const poolId = ev.args.poolId.toString();
-                    const draft: PoolDraft = { listing, tasks, honeypots, salt: saltRef.current, ratePerTask: rate };
+                    const draft: PoolDraft = { listing, tasks, honeypots, salt: saltRef.current, ratePerTask: rate, payMode, quiz };
                     localStorage.setItem(draftKey(poolId), JSON.stringify(draft));
                     upload(poolId, draft);
                   }}

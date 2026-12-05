@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { HOURLY_CAP_MS_PER_TASK } from "@/lib/quiz";
 import { useTx } from "@/lib/i18n";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -55,12 +56,14 @@ export function Workspace({ id }: { id: string }) {
   const data = tasksQ.data;
   const todo = useMemo(() => (data?.tasks ?? []).filter((t) => !data?.answers[t.id] && !draft[t.id]), [data, draft]);
   const current = todo[0];
-  const activeMs = useActiveTime(current?.id ?? "done");
+  const hourly = data?.payMode === "hour";
+  const [paused, setPaused] = useState(false);
+  const activeMs = useActiveTime(current?.id ?? "done", paused);
   const status = pool ? poolStatus(pool, now) : null;
   const open = status?.tone === "open";
 
   const tx = useTx();
-  const pick = (c: Choice) => current && open && setDraft((d) => ({ ...d, [current.id]: { choice: c, activeMs } }));
+  const pick = (c: Choice) => current && open && !paused && setDraft((d) => ({ ...d, [current.id]: { choice: c, activeMs } }));
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -151,7 +154,10 @@ export function Workspace({ id }: { id: string }) {
           </Link>
           <h1 className="text-2xl font-semibold">{data.listing?.title ?? `${tx("Project", "Proje")} #${id}`}</h1>
           <div className="flex flex-wrap items-center gap-2 text-sm text-ink/55">
-            {data.listing?.companyName} · {usd(data.ratePerTask)} {tx("USDC per accepted answer", "USDC / kabul edilen cevap")}
+            {data.listing?.companyName} · {usd(data.ratePerTask)}{" "}
+            {data.payMode === "hour"
+              ? tx("USDC per hour of active work", "USDC / aktif çalışma saati")
+              : tx("USDC per accepted answer", "USDC / kabul edilen cevap")}
             {status?.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
             {pool && open && <Badge>{tx(timeLeft(pool.endTime, now))}</Badge>}
           </div>
@@ -166,6 +172,18 @@ export function Workspace({ id }: { id: string }) {
           <Progress value={done} max={total} />
         </div>
       </div>
+
+      {hourly && open && (
+        <Timesheet
+          ms={[...Object.values(data.answers).filter((a) => a.epoch === undefined), ...Object.values(draft)].reduce(
+            (s, a) => s + Math.min(a.activeMs, HOURLY_CAP_MS_PER_TASK),
+            Math.min(activeMs, HOURLY_CAP_MS_PER_TASK),
+          )}
+          rate={data.ratePerTask}
+          paused={paused}
+          onToggle={() => setPaused((v) => !v)}
+        />
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="min-w-0 space-y-4">
@@ -372,6 +390,31 @@ export function Workspace({ id }: { id: string }) {
           </div>
         </aside>
       </div>
+    </div>
+  );
+}
+
+/** Hourly projects: verified active time not yet settled, the pay it adds up to, and a pause switch. */
+function Timesheet({ ms, rate, paused, onToggle }: { ms: number; rate: string; paused: boolean; onToggle: () => void }) {
+  const tx = useTx();
+  const sec = Math.floor(ms / 1000);
+  const clock = [Math.floor(sec / 3600), Math.floor((sec % 3600) / 60), sec % 60].map((n) => String(n).padStart(2, "0")).join(":");
+  const earned = (Number(rate) / 1e6) * (ms / 3_600_000);
+  return (
+    <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet/30 bg-paper px-5 py-4">
+      <div>
+        <div className="eyebrow">{tx("Timesheet · not settled yet", "Zaman çizelgesi · henüz ödenmedi")}</div>
+        <div className="font-mono text-3xl font-semibold tabular-nums">{clock}</div>
+        <div className="text-xs text-ink/55">
+          {tx(
+            `≈ ${earned.toFixed(2)} USDC. Only active time counts: tab visible, input in the last 10 s, at most 10 min per answer.`,
+            `≈ ${earned.toFixed(2)} USDC. Sadece aktif süre sayılır: sekme açık, son 10 sn içinde hareket, cevap başına en fazla 10 dk.`,
+          )}
+        </div>
+      </div>
+      <button className={paused ? "btn" : "btn-ghost"} onClick={onToggle}>
+        {paused ? tx("Resume", "Devam et") : tx("Pause", "Duraklat")}
+      </button>
     </div>
   );
 }

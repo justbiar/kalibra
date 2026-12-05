@@ -146,7 +146,7 @@ function ProjectCard({ p, now, active, onClick }: { p: PoolSummary; now: bigint;
         <div className="flex items-end justify-between border-t border-ink/10 pt-3">
           <div>
             <span className="text-xl font-semibold">{usd(p.ratePerTask)}</span>
-            <span className="text-sm text-ink/55"> {tx("USDC / answer", "USDC / cevap")}</span>
+            <span className="text-sm text-ink/55"> {p.payMode === "hour" ? tx("USDC / hour", "USDC / saat") : tx("USDC / answer", "USDC / cevap")}</span>
           </div>
           <div className="text-right text-xs text-ink/55">
             {p.taskCount} {tx("tasks", "görev")} · {p.experts} {tx(p.experts === 1 ? "expert" : "experts", "uzman")}

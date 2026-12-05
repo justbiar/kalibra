@@ -15,7 +15,9 @@ export type SignedAction =
   | "unlink-github"
   | "unlink-orcid"
   | "demo-verify"
-  | "verify-domain";
+  | "verify-domain"
+  | "set-quiz"
+  | "take-quiz";
 
 export const SIGNATURE_TTL_MS = 10 * 60 * 1000;
 

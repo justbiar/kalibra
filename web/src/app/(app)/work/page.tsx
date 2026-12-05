@@ -102,7 +102,7 @@ function WorkRow({ p, address, now, stake }: { p: PoolSummary; address: string; 
           {status.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
         </div>
         <div className="text-sm text-ink/55">
-          {p.listing?.companyName} · {usd(p.ratePerTask)} {tx("USDC / answer", "USDC / cevap")} · {tx(timeLeft(p.endTime, now))}
+          {p.listing?.companyName} · {usd(p.ratePerTask)} {p.payMode === "hour" ? tx("USDC / hour", "USDC / saat") : tx("USDC / answer", "USDC / cevap")} · {tx(timeLeft(p.endTime, now))}
         </div>
       </div>
       <div className="w-48 space-y-1.5">

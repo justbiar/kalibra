@@ -1,5 +1,6 @@
 import "server-only";
 import { StandardMerkleTree } from "@openzeppelin/merkle-tree";
+import { HOURLY_CAP_MS_PER_TASK } from "@/lib/quiz";
 import { getAddress, type Address } from "viem";
 import { kalibraPoolAbi } from "@/lib/abi";
 import { HttpError, operatorClient, POOL, publicClient, readPool, readStake } from "./chain";
@@ -71,6 +72,7 @@ export async function settleEpoch(poolIdStr: string) {
 
   const n = (epochs.at(-1)?.n ?? 0) + 1;
   const rate = BigInt(meta.ratePerTask);
+  const hourly = meta.payMode === "hour";
   const cumulative = new Map(base);
   const toSlash: { account: Address; taskId: string; answer: Answer; amount: bigint }[] = [];
   const pendingWrites: [string, Awaited<ReturnType<typeof db.getAnswers>>][] = [];
@@ -110,7 +112,8 @@ export async function settleEpoch(poolIdStr: string) {
         a.reason = REASON_TOO_FAST;
       } else {
         a.paid = true;
-        earned += rate;
+        // Hourly projects pay for verified active time on the task, capped per answer.
+        earned += hourly ? (rate * BigInt(Math.min(a.activeMs, HOURLY_CAP_MS_PER_TASK))) / 3_600_000n : rate;
         newlyPaid++;
       }
     }

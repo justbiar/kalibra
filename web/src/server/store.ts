@@ -1,5 +1,6 @@
 import "server-only";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import type { PayMode, Quiz, QuizResult } from "@/lib/quiz";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -113,7 +114,9 @@ export type PoolMeta = {
   poolId: string;
   company: string;
   listing: Listing;
-  ratePerTask: string; // USDC base units (6 decimals) paid per accepted answer
+  ratePerTask: string; // USDC base units (6 decimals): per accepted answer, or per hour when payMode is "hour"
+  payMode?: PayMode; // missing means "task"
+  quiz?: Quiz; // qualification test; answers never leave the server
   tasks: Task[];
   honeypots: Record<string, Choice>; // taskId -> correct answer. Never sent to experts.
   salt: string;
@@ -152,6 +155,7 @@ const k = {
   epochs: (id: string) => `${P}:${id}:epochs`,
   profile: (a: string) => `expert:${a.toLowerCase()}:profile`,
   domain: (a: string) => `company:${a.toLowerCase()}:domain`,
+  quiz: (id: string, a: string) => `${P}:${id}:quiz:${a.toLowerCase()}`,
 };
 
 export const db = {
@@ -168,6 +172,8 @@ export const db = {
   setEpochs: (id: string, v: Epoch[]) => kv.set(k.epochs(id), v),
   getProfile: (a: string) => kv.get<ExpertProfile>(k.profile(a)),
   setProfile: (a: string, v: ExpertProfile) => kv.set(k.profile(a), v),
+  getQuizResult: (id: string, a: string) => kv.get<QuizResult>(k.quiz(id, a)),
+  setQuizResult: (id: string, a: string, v: QuizResult) => kv.set(k.quiz(id, a), v),
   getCompanyDomain: (a: string) => kv.get<CompanyDomain>(k.domain(a)),
   setCompanyDomain: (a: string, v: CompanyDomain) => kv.set(k.domain(a), v),
 };

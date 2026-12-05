@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { isAddress, type Address, type Hex } from "viem";
+import { cleanQuiz, isPayMode, type PayMode } from "@/lib/quiz";
 import { handle, HttpError, parsePoolId, readPool, readStake, requireSignature } from "@/server/chain";
 import { db, type Listing, type PoolMeta } from "@/server/store";
 import { honeypotCommitment, type Choice } from "@/lib/signing";
@@ -27,6 +28,7 @@ export function GET(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/tasks">
       listing: meta.listing ?? null,
       tasks: meta.tasks,
       ratePerTask: meta.ratePerTask,
+      payMode: meta.payMode ?? "task",
       answers,
       staked,
     };
@@ -39,6 +41,8 @@ type UploadPayload = {
   tasks: PoolMeta["tasks"];
   honeypots: Record<string, Choice>;
   salt: string;
+  payMode?: PayMode;
+  quiz?: unknown;
 };
 
 /** Company uploads its (already redacted) tasks. Must match the honeypot commitment stored on chain. */
@@ -87,12 +91,17 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/tasks"
       access: l?.access === undefined ? "open" : isAccess(l.access) ? l.access : bad("access"),
     };
     if (!/^\d+$/.test(payload.ratePerTask) || BigInt(payload.ratePerTask) === 0n) throw new HttpError(400, "Bad ratePerTask");
+    if (payload.payMode !== undefined && !isPayMode(payload.payMode)) throw new HttpError(400, "Bad payMode");
+    const quiz = payload.quiz === undefined || payload.quiz === null ? undefined : cleanQuiz(payload.quiz);
+    if (typeof quiz === "string") throw new HttpError(400, quiz);
 
     await db.setMeta({
       poolId: id,
       company: account.toLowerCase(),
       listing,
       ratePerTask: payload.ratePerTask,
+      payMode: payload.payMode ?? "task",
+      ...(quiz ? { quiz } : {}),
       tasks: tasks.map(({ id, prompt, a, b }) => ({ id, prompt, a, b })),
       honeypots,
       salt,

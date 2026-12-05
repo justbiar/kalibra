@@ -14,6 +14,8 @@ async function summarize(id: string) {
     /** Domain the company wallet proved it controls (DNS TXT or .well-known file), or null. */
     companyDomain: domain?.domain ?? null,
     listing: meta?.listing ?? null,
+    payMode: meta?.payMode ?? "task",
+    hasQuiz: !!meta?.quiz,
     ratePerTask: meta?.ratePerTask ?? "0",
     taskCount: meta?.tasks.length ?? 0,
     experts: experts.length,

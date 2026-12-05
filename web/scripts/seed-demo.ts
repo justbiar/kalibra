@@ -11,6 +11,7 @@ import { defineChain } from "viem";
 import { erc20Abi, kalibraPoolAbi } from "../src/lib/abi.ts";
 import { actionMessage, honeypotCommitment, type Choice } from "../src/lib/signing.ts";
 import type { Access } from "../src/lib/access.ts";
+import { quizFor } from "./sample-quizzes.ts";
 
 const app = process.argv[2] ?? "https://kalibra-demo.selfbiar.workers.dev";
 // Defaults: the kalibra-demo deployment on Fuji. For Kalibra L1 set SEED_POOL, SEED_USDC, SEED_RPC and SEED_CHAIN_ID.
@@ -37,7 +38,7 @@ const mintAbi = [
 ] as const;
 
 type T = { prompt: string; a: string; b: string; check?: Choice };
-type Project = { access: Access; title: string; category: string; description: string; requirements: string; tasks: T[] };
+type Project = { access: Access; title: string; category: string; description: string; requirements: string; tasks: T[]; payMode?: "task" | "hour" };
 
 const PROJECTS: Project[] = [
   {
@@ -268,7 +269,42 @@ const PROJECTS_TR: Project[] = [
   },
 ];
 
-const SEED = process.env.SEED_LANG === "tr" ? PROJECTS_TR : PROJECTS;
+// One hourly project (SEED_HOURLY=1): longer tasks, paid per hour of verified active time.
+const PROJECT_HOURLY_TR: Project = {
+  access: "open",
+  payMode: "hour",
+  title: "Saatlik: Türkçe metin cevaplarını derinlemesine değerlendir",
+  category: "Writing",
+  description:
+    "Bir asistan Türkçe yazma görevlerini ikişer kez cevapladı. Doğruluk, dil bilgisi ve anlatımı dikkatle karşılaştır. Görevler uzun olduğu için saatlik ödenir: sadece aktif çalışma süresi sayılır.",
+  requirements: "Türkçeye hâkim, dil bilgisine dikkat eden herkes. Önce kısa bir yetkinlik testi var.",
+  tasks: [
+    {
+      prompt: "Şu paragrafı tek cümleyle özetle: \"Belediye, kış aylarında artan hava kirliliği nedeniyle toplu taşımayı bir ay boyunca ücretsiz yaptı. Uygulamanın ilk haftasında otobüs ve metro kullanımı yüzde 30 arttı, ana yollardaki trafik ise belirgin şekilde azaldı.\"",
+      a: "Belediye hava kirliliğine karşı toplu taşımayı bir ay ücretsiz yaptı; ilk hafta kullanım yüzde 30 arttı ve trafik azaldı.",
+      b: "Belediye otobüs aldı ve trafik arttı.",
+      check: "A",
+    },
+    {
+      prompt: "Bir müşteriye gecikmiş kargosu için özür dileyen kısa ve resmî bir e-posta yaz.",
+      a: "Sayın müşterimiz, siparişinizin gecikmesinden dolayı özür dileriz. Kargonuz yarın teslim edilecektir; gecikme nedeniyle bir sonraki alışverişinizde geçerli %10 indirim tanımladık. Anlayışınız için teşekkür ederiz.",
+      b: "Kargo gecikti, olur böyle şeyler. Bekleyin gelir.",
+    },
+    {
+      prompt: "\"Yapay zekâ işleri elimizden alacak mı?\" sorusuna dengeli, iki paragraflık bir cevap yaz.",
+      a: "Yapay zekâ bazı rutin işleri otomatikleştirecek; veri girişi ve basit müşteri desteği gibi alanlarda iş tanımları değişecek.\n\nÖte yandan yeni meslekler de doğuyor: modelleri eğiten, denetleyen ve kullanan insanlara ihtiyaç artıyor. Etkiyi belirleyen, çalışanların ne kadar hızlı yeni beceri edindiği olacak.",
+      b: "Evet, yapay zekâ bütün işleri alacak ve kimse çalışmayacak. Bu kesin.",
+    },
+    {
+      prompt: "Şu cümledeki yazım hatalarını düzelt: \"Yarın ki toplantıya herkez katılıcak.\"",
+      a: "Yarın ki toplantıya herkez katılacak.",
+      b: "Yarınki toplantıya herkes katılacak.",
+      check: "B",
+    },
+  ],
+};
+
+const SEED = process.env.SEED_HOURLY ? [PROJECT_HOURLY_TR] : process.env.SEED_LANG === "tr" ? PROJECTS_TR : PROJECTS;
 const DEPOSIT = parseUnits(process.env.SEED_DEPOSIT || "50", 6);
 const RATE = parseUnits(process.env.SEED_RATE || "1", 6);
 const MIN_STAKE = parseUnits(process.env.SEED_STAKE || "2", 6);
@@ -312,6 +348,8 @@ for (const p of SEED) {
       access: p.access,
     },
     ratePerTask: RATE.toString(),
+    payMode: p.payMode ?? "task",
+    ...(quizFor(p.title) ? { quiz: quizFor(p.title) } : {}),
     tasks,
     honeypots,
     salt,
