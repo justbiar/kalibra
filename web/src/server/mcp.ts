@@ -1,5 +1,6 @@
 import "server-only";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { QUIZ_MAX, QUIZ_MIN } from "@/lib/quiz";
 import { formatUnits, isAddress, type Address } from "viem";
 import { z } from "zod";
 import { kalibraPoolAbi } from "@/lib/abi";
@@ -179,7 +180,11 @@ export function buildMcpServer(origin: string) {
         category: z.enum(["Code review", "Smart contracts", "Reasoning", "Safety", "Writing", "Finance", "Legal", "Medical", "Other"]),
         description: z.string().min(10).max(4000).describe("What experts will do, shown on the listing"),
         requirements: z.string().max(2000).optional().describe("Who should apply"),
-        rate_per_task_usdc: z.number().positive().max(1000),
+        pay_mode: z
+          .enum(["per_answer", "hourly"])
+          .optional()
+          .describe("per_answer for quick comparisons; hourly when each task needs several minutes of careful work"),
+        rate_per_task_usdc: z.number().positive().max(1000).describe("USDC per accepted answer, or per hour of active work when pay_mode is hourly"),
         budget_usdc: z.number().positive().max(100000).describe("Deposit; 2.5% fee is taken from it"),
         expert_stake_usdc: z.number().min(0).max(1000),
         open_hours: z.number().min(1).max(720),
@@ -191,6 +196,12 @@ export function buildMcpServer(origin: string) {
           .array(z.object({ prompt: z.string().min(1).max(4000), correct_response: z.string().min(1).max(4000), wrong_response: z.string().min(1).max(4000) }))
           .min(1)
           .max(MAX_CHECKS),
+        qualification: z
+          .array(z.object({ question: z.string().min(1).max(1000), options: z.array(z.string().min(1).max(300)).min(2).max(4), correct_option: z.number().int().min(0).max(3) }))
+          .min(QUIZ_MIN)
+          .max(QUIZ_MAX)
+          .optional()
+          .describe("Unpaid multiple-choice test experts pass before staking, on facts a real expert in this domain knows"),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
     },
@@ -204,8 +215,10 @@ export function buildMcpServer(origin: string) {
           title: draft.listing.title,
           tasks: draft.tasks.length,
           check_tasks: draft.tasks.filter((t) => t.honeypot).length,
-          pay_per_answer_usdc: Number(draft.ratePerTask),
+          pay_mode: draft.payMode === "hour" ? "hourly" : "per_answer",
+          rate_usdc: Number(draft.ratePerTask),
           budget_usdc: Number(draft.budget),
+          qualification_questions: draft.quiz?.questions.length ?? 0,
         },
         next_step: "Ask the user to open review_url, check the tasks and fund the project with their wallet.",
       });

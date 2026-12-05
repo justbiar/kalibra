@@ -3,7 +3,7 @@
   "event": "defi-hackathon-2026-12",
   "project": {
     "name": "Kalibra",
-    "oneLiner": "Decentralized AI data labeling and RLHF market where experts stake to join and get paid in USDC on Avalanche.",
+    "oneLiner": "RLHF and data labeling market on Avalanche: experts pass a free skills test, stake USDC and are paid per answer or per hour; wrong check answers are slashed with onchain proof.",
     "tracks": [
       "payments"
     ]
@@ -113,7 +113,7 @@
       "chainId": 43113,
       "address": "0xfD5d105DcB06C64f76423C925D456a98De7987a1",
       "deployTx": "0xd128e2ecd40836283971cf048d9940d009d8c988373b4313528c592b8205cde2",
-      "verified": false
+      "verified": true
     }
   ],
   "demoTransactions": [
@@ -283,5 +283,5 @@
     "GitHub and ORCID verification on the demo site only: a one-click button links a simulated account, labeled \"Simulated (demo)\", so visitors can try projects that require one. The main site uses real OAuth.",
     "Demo USDC on Kalibra L1 (https://kalibra-l1.selfbiar.workers.dev): an open-mint MockUSDC pays experts on the L1. Circle USDC is meant to arrive over ICTT, but the managed relayer could not be created during the hackathon, so the bridge is deployed and not yet relayed."
   ],
-  "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Anthropic Claude (claude-opus-5-5) drafts task sets; both only draft, a human reviews and funds."
+  "aiTools": "Claude Code (Claude Opus 5.5) with the Avalanche MCP server: contract, Foundry tests, Next.js frontend and API, settlement and Merkle logic, Cloudflare deploy, MCP server and docs. In the product: a DeepSeek model through OpenRouter runs the Kalibra AI project assistant, and Claude connects through Kalibra's MCP server to draft whole projects (tasks, pay style, qualification test); both only draft, a human reviews and funds."
 }

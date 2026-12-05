@@ -27,7 +27,7 @@ export function POST(req: NextRequest, ctx: RouteContext<"/api/company/[address]
     // Not tied to a pool; "0" is the pool field of the signed message.
     await requireSignature({ action: "verify-domain", poolId: "0", payload, ts, account, signature });
     const domain = normalizeDomain(String(payload?.domain ?? ""));
-    const method = await checkDomain(domain, address);
+    const method = await checkDomain(domain, address, req.nextUrl.host);
     if (!method) {
       throw new HttpError(
         422,

@@ -22,7 +22,7 @@ import { TxButton } from "@/components/TxButton";
 import { ConnectButton } from "@/components/ConnectButton";
 import { Icon } from "@/components/Icon";
 import { Badge } from "@/components/ui";
-import { AiGenerator } from "./AiGenerator";
+import { ClaudeMcpCard } from "./ClaudeMcpCard";
 import { AiAssistant, type AssistantProject } from "./AiAssistant";
 import { ACCESS, accessOf, type Access } from "@/lib/access";
 import { DEMO } from "@/lib/demo";
@@ -319,13 +319,7 @@ export default function NewProjectPage() {
               </p>
               <RedactionBox />
             </div>
-            <AiGenerator
-              defaultBrief={[listing.description, listing.requirements].filter(Boolean).join("\n\n")}
-              category={listing.category}
-              onTasks={(generated, mode) =>
-                setTasks((ts) => (mode === "append" ? [...ts, ...generated] : generated).map((t, i) => ({ ...t, id: `t${i + 1}` })))
-              }
-            />
+            <ClaudeMcpCard />
             <div className="space-y-3 border-t border-ink/10 pt-6">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>

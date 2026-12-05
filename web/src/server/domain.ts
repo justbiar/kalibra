@@ -1,5 +1,6 @@
 import "server-only";
 import { HttpError } from "./chain";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
 
 /**
  * Company domain verification. A company proves that its wallet controls a domain in one of two ways:
@@ -34,19 +35,36 @@ async function hasTxtRecord(domain: string, line: string): Promise<boolean> {
   return (json?.Answer ?? []).some((a) => a.type === 16 && a.data.replace(/"\s*"/g, "").replace(/"/g, "").trim().toLowerCase() === line);
 }
 
-async function hasWellKnownFile(domain: string, line: string): Promise<boolean> {
-  const res = await fetch(`https://${domain}/.well-known/kalibra.txt`, {
-    redirect: "error",
-    signal: AbortSignal.timeout(5_000),
-  }).catch(() => null);
+/**
+ * A Worker cannot fetch its own workers.dev host over the network, so a deployment reads its own
+ * public file from its static assets instead: the same bytes anyone gets from that URL.
+ */
+async function ownAsset(url: string): Promise<Response | null> {
+  try {
+    const { env } = await getCloudflareContext({ async: true });
+    const assets = (env as unknown as { ASSETS?: { fetch: (u: string) => Promise<Response> } }).ASSETS;
+    return assets ? await assets.fetch(url) : null;
+  } catch {
+    return null; // not running on Cloudflare (local dev): the network fetch below works there
+  }
+}
+
+async function hasWellKnownFile(domain: string, line: string, ownHost?: string): Promise<boolean> {
+  const url = `https://${domain}/.well-known/kalibra.txt`;
+  const res =
+    (domain === ownHost ? await ownAsset(url) : null) ??
+    (await fetch(url, {
+      redirect: "error",
+      signal: AbortSignal.timeout(5_000),
+    }).catch(() => null));
   if (!res?.ok) return false;
   const text = (await res.text().catch(() => "")).slice(0, 10_000);
   return text.split(/\r?\n/).some((l) => l.trim().toLowerCase() === line);
 }
 
-export async function checkDomain(domain: string, address: string): Promise<"dns" | "file" | null> {
+export async function checkDomain(domain: string, address: string, ownHost?: string): Promise<"dns" | "file" | null> {
   const line = verifyLine(address);
   if (await hasTxtRecord(domain, line)) return "dns";
-  if (await hasWellKnownFile(domain, line)) return "file";
+  if (await hasWellKnownFile(domain, line, ownHost)) return "file";
   return null;
 }
