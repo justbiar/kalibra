@@ -21,7 +21,7 @@ Kılavuzun sınırı 2,5 dakika. Ekran kaydı ve senin sesin yeterli. Önce her 
 ## 0:35 – 1:25 · Canlı demo (demo sitesi)
 
 1. **Enter demo**'ya bas: "Cüzdan gerekmiyor. Tarayıcı iki geçici cüzdan açtı, gas ve test USDC'si geldi."
-2. Explore'da **Check AI answers: everyday facts and reasoning** projesini aç, **Approve** ve **Stake 2 USDC and join**: "Gerçek bir Fuji işlemi."
+2. Explore'da **Yapay zekâ cevaplarını kontrol et: günlük bilgi ve mantık** projesini aç, **2 USDC onayla** ve **2 USDC stake et ve katıl**: "Gerçek bir Fuji işlemi."
 3. İki görevi cevapla, **Sign and submit**: "Uzman cevaplarının Merkle root'unu cüzdanıyla imzalıyor. Hile yaparsa kontrat bu imzayla kesintiyi kendisi doğruluyor."
 4. **Settle now**: "Ödemeyi şirketi beklemeden uzman kendisi başlatabiliyor. Root zincire yazıldı. Şirketin itiraz süresi var ama en fazla iki kez veto edebiliyor ve parayı geri alamıyor."
 5. Sekme 4'e geç: "Bu da gerçek bir hilecinin zincirde kanıtla kesildiği işlem."

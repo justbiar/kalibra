@@ -118,6 +118,21 @@
   ],
   "demoTransactions": [
     {
+      "what": "v2, main site: the operator posts Turkish sample project #4 (open to everyone) funded with 1.2 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0xde7853432f47b79b17d1c641f156e04ee0927531e72877cf699f36cb9237a404"
+    },
+    {
+      "what": "v2, main site: the operator posts Turkish sample project #5 (GitHub only) funded with 1.2 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0xd4958890e49b99813ad56f66b30d1065ada409a857b61fa6c3451f251b668293"
+    },
+    {
+      "what": "v2, main site: the operator posts Turkish sample project #6 (ORCID only) funded with 1.2 Circle USDC (createPool)",
+      "chainId": 43113,
+      "txHash": "0xe83ea482b11b463f9196d5ed397c640b5231635632f4aacfd1a0ef509d61af45"
+    },
+    {
       "what": "v2, main site: the operator posts sample project #1 (open to everyone) funded with 6 Circle USDC (createPool)",
       "chainId": 43113,
       "txHash": "0x20a3e1e7f61fc818dd5ba257b40877b148b0b1e1a0236a1db3c2bb02cc2c75ea"
