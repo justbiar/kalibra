@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { VerifiedDomain } from "@/components/VerifiedDomain";
 import { useTx } from "@/lib/i18n";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import Link from "next/link";
@@ -161,7 +162,9 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
             <div className="flex items-center gap-3">
               <CompanyAvatar name={l.companyName} company={p.company} className="h-11 w-11 text-lg" />
               <div>
-                <div className="text-sm text-ink/60">{l.companyName}</div>
+                <div className="flex flex-wrap items-center gap-1.5 text-sm text-ink/60">
+                  {l.companyName} <VerifiedDomain domain={p.companyDomain} />
+                </div>
                 <h2 className="text-2xl font-semibold leading-tight">{l.title}</h2>
               </div>
             </div>

@@ -7,9 +7,12 @@ export type PoolSummary = Awaited<ReturnType<typeof summarize>>;
 
 async function summarize(id: string) {
   const [p, meta, experts] = await Promise.all([readPool(BigInt(id)), db.getMeta(id), db.getExperts(id)]);
+  const domain = await db.getCompanyDomain(p.company);
   return {
     id,
     company: p.company,
+    /** Domain the company wallet proved it controls (DNS TXT or .well-known file), or null. */
+    companyDomain: domain?.domain ?? null,
     listing: meta?.listing ?? null,
     ratePerTask: meta?.ratePerTask ?? "0",
     taskCount: meta?.tasks.length ?? 0,

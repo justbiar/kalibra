@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { VerifiedDomain } from "@/components/VerifiedDomain";
 import { useTx } from "@/lib/i18n";
 import { CompanyAvatar } from "@/components/CompanyAvatar";
 import Link from "next/link";
@@ -128,6 +129,7 @@ function ProjectCard({ p, now, active, onClick }: { p: PoolSummary; now: bigint;
         <div className="flex items-center gap-2">
           <CompanyAvatar name={l.companyName} company={p.company} />
           <span className="text-sm text-ink/65">{l.companyName}</span>
+          <VerifiedDomain domain={p.companyDomain} />
         </div>
         {status.label && <Badge tone={status.tone}>{tx(status.label)}</Badge>}
       </div>

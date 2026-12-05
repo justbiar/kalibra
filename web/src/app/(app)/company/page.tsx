@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DomainCard } from "./DomainCard";
 import { useTx } from "@/lib/i18n";
 import Link from "next/link";
 import { useConnection } from "wagmi";
@@ -49,6 +50,7 @@ export default function CompanyPage() {
         sub={tx("Settle answers into payouts, veto a wrong payout, and close finished projects.", "Cevapları ödemeye dönüştür, yanlış ödemeyi veto et, biten projeleri kapat.")}
         action={newBtn}
       />
+      <DomainCard address={address} />
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label={tx("Projects", "Projeler")} value={mine.length} />
         <StatCard label={tx("In escrow", "Escrow'da")} value={`${usd(total("budget"))} USDC`} />

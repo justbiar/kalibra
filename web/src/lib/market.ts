@@ -21,6 +21,7 @@ export type Listing = {
 export type PoolSummary = {
   id: string;
   company: string;
+  companyDomain: string | null;
   listing: Listing | null;
   ratePerTask: string;
   taskCount: number;

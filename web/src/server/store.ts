@@ -89,6 +89,9 @@ export type { Choice };
 
 export type Task = { id: string; prompt: string; a: string; b: string };
 
+/** A domain the company wallet proved it controls (see server/domain.ts). */
+export type CompanyDomain = { domain: string; method: "dns" | "file"; verifiedAt: number };
+
 export type Listing = {
   title: string;
   description: string;
@@ -148,6 +151,7 @@ const k = {
   answers: (id: string, a: string) => `${P}:${id}:ans:${a.toLowerCase()}`,
   epochs: (id: string) => `${P}:${id}:epochs`,
   profile: (a: string) => `expert:${a.toLowerCase()}:profile`,
+  domain: (a: string) => `company:${a.toLowerCase()}:domain`,
 };
 
 export const db = {
@@ -164,4 +168,6 @@ export const db = {
   setEpochs: (id: string, v: Epoch[]) => kv.set(k.epochs(id), v),
   getProfile: (a: string) => kv.get<ExpertProfile>(k.profile(a)),
   setProfile: (a: string, v: ExpertProfile) => kv.set(k.profile(a), v),
+  getCompanyDomain: (a: string) => kv.get<CompanyDomain>(k.domain(a)),
+  setCompanyDomain: (a: string, v: CompanyDomain) => kv.set(k.domain(a), v),
 };
