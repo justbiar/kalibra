@@ -409,8 +409,8 @@ export default function NewProjectPage() {
             </div>
             <p className="text-xs text-ink/55">
               {tx(
-                "Unused budget is refunded when you close the project after it ends. A stake is slashed into the budget when an expert fails a check task.",
-                "Kullanılmayan bütçe, proje bitip kapattığında iade edilir. Uzman kontrol görevinde hata yaparsa stake'i kesilip bütçeye eklenir.",
+                "Unused budget is refunded when you close the project after it ends. A slashed stake does not come back to you: it can pay experts, and what is left goes to the platform treasury.",
+                "Kullanılmayan bütçe, proje bitip kapattığında iade edilir. Kesilen stake sana dönmez: uzmanlara ödenebilir, kalanı platform hazinesine gider.",
               )}
             </p>
           </>

@@ -18,7 +18,7 @@ const app = process.argv[2] ?? "https://kalibra-demo.selfbiar.workers.dev";
 // For the main site (Circle USDC, no mint): SEED_POOL=<main pool> SEED_USDC=0x5425890298aed601595a70AB815c96711a31Bc65
 //   SEED_NO_MINT=1 SEED_DEPOSIT=5 SEED_RATE=0.5 SEED_COMPANY="Kalibra Labs (sample)"; the operator must hold the USDC.
 // SEED_LANG=tr posts the Turkish versions of the three projects instead.
-const POOL = (process.env.SEED_POOL || "0x7bba598a6Ae37eC430E5c579023fFC88259F4CC5") as Address;
+const POOL = (process.env.SEED_POOL || "0x38A0a26274d2A894FF7885F3288fA02B8b1D9e81") as Address;
 const USDC = (process.env.SEED_USDC || "0x9e1eB567330949E8AA709309fbCc67e5e405560A") as Address;
 const RPC = process.env.SEED_RPC || "https://api.avax-test.network/ext/bc/C/rpc";
 const chainId = Number(process.env.SEED_CHAIN_ID || avalancheFuji.id);

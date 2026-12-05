@@ -59,7 +59,7 @@ export function buildMcpServer(origin: string) {
         platform_fee: "2.5% of each project deposit",
         payouts:
           "The operator settles answers into a cumulative Merkle root. The company can veto it during the challenge window; after that each expert claims with a proof.",
-        quality: "Check tasks with a committed correct answer. A wrong answer there slashes the expert's stake into the budget.",
+        quality: "Check tasks with a committed correct answer. A wrong answer there is not paid. The contract slashes a stake only by its own rule (at least 3 checks recorded, 2 wrong, accuracy under 80%, after a challenge window), and slashed stake never goes back to the company.",
         links: {
           explore: `${origin}/explore`,
           post_project: `${origin}/company/new`,

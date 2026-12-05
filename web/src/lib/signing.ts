@@ -33,9 +33,16 @@ export function stableJson(v: unknown): string {
   return JSON.stringify(v);
 }
 
+/**
+ * The chain id and the KalibraPool address are part of every message, so a signature made for one deployment
+ * (the main site, the demo, the L1) proves nothing on another. KalibraPool.answersDigest builds the same string.
+ */
 export function actionMessage(action: SignedAction, poolId: string, payload: unknown, ts: number): string {
   return [
     "Kalibra",
+    // Same default as lib/chain.ts (Fuji); read here directly so the Node scripts can import this file too.
+    `chain: ${Number(process.env.NEXT_PUBLIC_CHAIN_ID || 43113)}`,
+    `contract: ${(process.env.NEXT_PUBLIC_POOL_ADDRESS || "").toLowerCase()}`,
     `action: ${action}`,
     `pool: ${poolId}`,
     `payload: ${keccak256(toHex(stableJson(payload)))}`,
@@ -43,7 +50,7 @@ export function actionMessage(action: SignedAction, poolId: string, payload: unk
   ].join("\n");
 }
 
-// Honeypot and answer trees. KalibraPool.slash checks both against these exact leaf formats.
+// Honeypot and answer trees. KalibraPool.recordChecks checks both against these exact leaf formats.
 export const GOLD_LEAF = ["bytes32", "uint8", "bytes32"] as const; // (taskKey, choice, salt)
 export const ANSWER_LEAF = ["bytes32", "uint8"] as const; // (taskKey, choice)
 

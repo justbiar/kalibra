@@ -24,21 +24,24 @@ contract KalibraPoolTest is Test {
     uint256 constant DEPOSIT = 1_000e6;
     uint256 constant BUDGET = DEPOSIT - (DEPOSIT * FEE) / 10_000; // 975e6
     uint256 constant MIN_STAKE = 10e6;
-    bytes32 constant ANSWERS_DIGEST_FIXTURE = 0x99da68528c13fc32a01e2754bdd978840c15781c89902bfc23f6ea66bae045f7;
+    /// Printed by web/scripts/answers-digest.mjs: chain 43113, contract DIGEST_POOL, pool 7, root keccak("root").
+    bytes32 constant ANSWERS_DIGEST_FIXTURE = 0xcd960d630205bd1a59fa6da6812719580e2c5b02a3668947e904900304557824;
+    address constant DIGEST_POOL = 0x000000000000000000000000000000000000CA1b;
     uint64 constant WINDOW = 120;
     uint64 endTime;
     uint256 pid;
 
-    // Honeypots: task "t1" gold A (1), task "t2" gold B (2), each leaf with its own salt.
-    bytes32 constant T1 = keccak256("t1");
-    bytes32 constant T2 = keccak256("t2");
-    bytes32 constant S1 = keccak256("salt1");
-    bytes32 constant S2 = keccak256("salt2");
+    // N check tasks: task i has gold A (1) when i is even and B (2) when odd, each leaf with its own salt.
+    uint256 constant N = 16;
+    bytes32[] goldLeaves;
     bytes32 honeypotRoot;
 
     function setUp() public {
         (bob, bobKey) = makeAddrAndKey("bob");
-        honeypotRoot = _hashPair(_gold(T1, 1, S1), _gold(T2, 2, S2));
+        for (uint256 i; i < N; i++) {
+            goldLeaves.push(_gold(_task(i), _goldOf(i), _salt(i)));
+        }
+        honeypotRoot = _root(goldLeaves);
         usdc = new MockUSDC();
         pool = new KalibraPool(IERC20(address(usdc)), admin, operator, treasury, FEE);
         endTime = uint64(block.timestamp + 1 days);
@@ -76,22 +79,92 @@ contract KalibraPoolTest is Test {
         return keccak256(bytes.concat(keccak256(abi.encode(task, choice))));
     }
 
-    /// Proof that `who` (signing with `key`) answered t1 with `c1` and t2 with `c2`, checked against gold t1.
-    function _proof(uint256 key, uint8 c1, uint8 c2) internal view returns (KalibraPool.HoneypotProof memory h) {
-        bytes32 a1 = _ans(T1, c1);
-        bytes32 a2 = _ans(T2, c2);
-        h.taskKey = T1;
-        h.goldChoice = 1;
-        h.goldSalt = S1;
-        h.goldProof = new bytes32[](1);
-        h.goldProof[0] = _gold(T2, 2, S2);
-        h.answersRoot = _hashPair(a1, a2);
-        h.signedAt = 1_796_400_000_000;
-        (uint8 v, bytes32 r, bytes32 sg) = vm.sign(key, pool.answersDigest(pid, h.answersRoot, h.signedAt));
-        h.signature = abi.encodePacked(r, sg, v);
-        h.expertChoice = c1;
-        h.answerProof = new bytes32[](1);
-        h.answerProof[0] = a2;
+    function _task(uint256 i) internal pure returns (bytes32) {
+        return keccak256(abi.encode("task", i));
+    }
+
+    function _salt(uint256 i) internal pure returns (bytes32) {
+        return keccak256(abi.encode("salt", i));
+    }
+
+    function _goldOf(uint256 i) internal pure returns (uint8) {
+        return i % 2 == 0 ? 1 : 2;
+    }
+
+    function _up(bytes32[] memory level) internal pure returns (bytes32[] memory next) {
+        next = new bytes32[](level.length / 2);
+        for (uint256 i; i < next.length; i++) {
+            next[i] = _hashPair(level[2 * i], level[2 * i + 1]);
+        }
+    }
+
+    /// Root of a power-of-two list of leaves with sorted-pair hashing, as MerkleProof expects.
+    function _root(bytes32[] memory leaves) internal pure returns (bytes32) {
+        bytes32[] memory level = leaves;
+        while (level.length > 1) level = _up(level);
+        return level[0];
+    }
+
+    function _proofOf(bytes32[] memory leaves, uint256 idx) internal pure returns (bytes32[] memory proof) {
+        uint256 depth;
+        for (uint256 n = leaves.length; n > 1; n /= 2) {
+            depth++;
+        }
+        proof = new bytes32[](depth);
+        bytes32[] memory level = leaves;
+        for (uint256 d; d < depth; d++) {
+            proof[d] = level[idx ^ 1];
+            level = _up(level);
+            idx /= 2;
+        }
+    }
+
+    /// An expert (signing with `key`) answered every check task in one signed batch; `wrong[i]` flips task i.
+    /// Returns the proofs for the tasks in `which`, checked against the pool `poolId`.
+    function _proofs(uint256 key, uint256 poolId, bool[N] memory wrong, uint256[] memory which)
+        internal
+        view
+        returns (KalibraPool.HoneypotProof[] memory hs)
+    {
+        bytes32[] memory ansLeaves = new bytes32[](N);
+        uint8[N] memory choice;
+        for (uint256 i; i < N; i++) {
+            choice[i] = wrong[i] ? 3 - _goldOf(i) : _goldOf(i);
+            ansLeaves[i] = _ans(_task(i), choice[i]);
+        }
+        bytes32 answersRoot = _root(ansLeaves);
+        (uint8 v, bytes32 r, bytes32 sg) = vm.sign(key, pool.answersDigest(poolId, answersRoot, 1_796_400_000_000));
+        hs = new KalibraPool.HoneypotProof[](which.length);
+        for (uint256 j; j < which.length; j++) {
+            uint256 i = which[j];
+            hs[j].taskKey = _task(i);
+            hs[j].goldChoice = _goldOf(i);
+            hs[j].goldSalt = _salt(i);
+            hs[j].goldProof = _proofOf(goldLeaves, i);
+            hs[j].answersRoot = answersRoot;
+            hs[j].signedAt = 1_796_400_000_000;
+            hs[j].signature = abi.encodePacked(r, sg, v);
+            hs[j].expertChoice = choice[i];
+            hs[j].answerProof = _proofOf(ansLeaves, i);
+        }
+    }
+
+    function _ids(uint256 a) internal pure returns (uint256[] memory r) {
+        r = new uint256[](1);
+        r[0] = a;
+    }
+
+    function _ids(uint256 a, uint256 b, uint256 c) internal pure returns (uint256[] memory r) {
+        r = new uint256[](3);
+        (r[0], r[1], r[2]) = (a, b, c);
+    }
+
+    /// bob got tasks 0 and 1 wrong; tasks 0, 1 and 2 are recorded, then the defense window passes.
+    function _bobFailsChecks() internal returns (bool[N] memory wrong) {
+        wrong[0] = true;
+        wrong[1] = true;
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(0, 1, 2)));
+        vm.warp(block.timestamp + WINDOW);
     }
 
     function _tree(uint256 aliceAmt, uint256 bobAmt)
@@ -374,16 +447,90 @@ contract KalibraPoolTest is Test {
         pool.vetoRoot(pid);
     }
 
-    // ---------------- slash ----------------
+    // ---------------- check answers and slash ----------------
 
-    function test_slash_byProofMovesStakeToBudget() public {
-        // bob answered t1 with B, gold is A. Anyone can submit the proof.
-        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
+    function test_recordChecks_byAnyoneCountsRightAndWrong() public {
+        bool[N] memory wrong;
+        wrong[0] = true;
         vm.prank(mallory);
-        pool.slash(pid, bob, h);
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(0, 1, 2)));
+        (uint32 right, uint32 bad,,) = pool.tallyOf(pid, bob);
+        assertEq(right, 2);
+        assertEq(bad, 1);
+        assertEq(pool.checkOf(pid, bob, _task(0)), 2);
+        assertEq(pool.checkOf(pid, bob, _task(1)), 1);
+
+        KalibraPool.HoneypotProof[] memory again = _proofs(bobKey, pid, wrong, _ids(1));
+        vm.expectRevert(KalibraPool.AlreadyRecorded.selector);
+        pool.recordChecks(pid, bob, again);
+    }
+
+    function test_recordChecks_needsTheExpertsOwnSignature() public {
+        bool[N] memory wrong;
+        (, uint256 otherKey) = makeAddrAndKey("other");
+        KalibraPool.HoneypotProof[] memory forged = _proofs(otherKey, pid, wrong, _ids(0));
+        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
+        pool.recordChecks(pid, bob, forged);
+
+        // A signature for another pool does not count either.
+        vm.prank(company);
+        uint256 other = pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, honeypotRoot, "");
+        KalibraPool.HoneypotProof[] memory hs = _proofs(bobKey, pid, wrong, _ids(0));
+        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
+        pool.recordChecks(other, bob, hs);
+
+        // Nor does one made for the same pool id on another deployment of the contract.
+        KalibraPool twin = new KalibraPool(IERC20(address(usdc)), admin, operator, treasury, FEE);
+        vm.startPrank(company);
+        usdc.approve(address(twin), type(uint256).max);
+        twin.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, honeypotRoot, "");
+        vm.stopPrank();
+        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
+        twin.recordChecks(pid, bob, hs);
+    }
+
+    function test_recordChecks_badProofsRevert() public {
+        bool[N] memory wrong;
+        KalibraPool.HoneypotProof[] memory hs = _proofs(bobKey, pid, wrong, _ids(0));
+        hs[0].goldChoice = 2; // claim the gold was B: not what the company committed
+        vm.expectRevert(KalibraPool.BadHoneypotProof.selector);
+        pool.recordChecks(pid, bob, hs);
+
+        hs = _proofs(bobKey, pid, wrong, _ids(0));
+        hs[0].expertChoice = 2; // claim bob answered B: not in his signed batch
+        vm.expectRevert(KalibraPool.BadAnswerProof.selector);
+        pool.recordChecks(pid, bob, hs);
+    }
+
+    function test_slash_singleWrongAnswerNeverCostsStake() public {
+        bool[N] memory wrong;
+        wrong[0] = true;
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(0, 1, 2))); // 1 of 3 wrong: 67%
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectRevert(KalibraPool.SlashRuleNotMet.selector);
+        pool.slash(pid, bob);
+    }
+
+    function test_slash_followsTheRuleAfterTheDefenseWindow() public {
+        bool[N] memory wrong;
+        wrong[0] = true;
+        wrong[1] = true;
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(0)));
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(1)));
+        vm.expectRevert(KalibraPool.SlashRuleNotMet.selector); // only 2 recorded
+        pool.slash(pid, bob);
+
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(2)));
+        vm.expectRevert(KalibraPool.DefenseWindowOpen.selector);
+        pool.slash(pid, bob);
+
+        vm.warp(block.timestamp + WINDOW);
+        vm.prank(mallory);
+        pool.slash(pid, bob);
         assertEq(pool.stakeOf(pid, bob), 0);
-        assertEq(pool.getPool(pid).budget, BUDGET + MIN_STAKE);
-        assertTrue(pool.slashedFor(pid, bob, T1));
+        KalibraPool.Pool memory p = pool.getPool(pid);
+        assertEq(p.slashed, MIN_STAKE, "slashed stake goes to the slashed pot");
+        assertEq(p.budget, BUDGET, "not to the company's budget");
 
         vm.warp(endTime + WINDOW);
         vm.prank(bob);
@@ -391,61 +538,65 @@ contract KalibraPoolTest is Test {
         pool.withdrawStake(pid);
     }
 
-    function test_slash_correctAnswerReverts() public {
-        KalibraPool.HoneypotProof memory h = _proof(bobKey, 1, 2);
-        vm.expectRevert(KalibraPool.AnswerWasCorrect.selector);
-        pool.slash(pid, bob, h);
-    }
-
-    function test_slash_needsTheExpertsOwnSignature() public {
-        (, uint256 otherKey) = makeAddrAndKey("other");
-        KalibraPool.HoneypotProof memory h = _proof(otherKey, 2, 2);
-        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
-        pool.slash(pid, bob, h);
-
-        // A signature for another pool does not count either.
-        h = _proof(bobKey, 2, 2);
+    /// A company that records only the wrong answers cannot slash: the right ones are recorded within the window.
+    function test_slash_cherryPickedWrongAnswersAreOutweighed() public {
+        bool[N] memory wrong;
+        wrong[0] = true;
+        wrong[1] = true; // 2 of 16 wrong: 87.5%
         vm.prank(company);
-        uint256 other = pool.createPool(DEPOSIT, MIN_STAKE, endTime, WINDOW, honeypotRoot, "");
-        vm.prank(bob);
-        pool.stake(other, MIN_STAKE);
-        vm.expectRevert(KalibraPool.BadAnswerSignature.selector);
-        pool.slash(other, bob, h);
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(0, 1, 2)));
+
+        uint256[] memory rest = new uint256[](N - 3);
+        for (uint256 i; i < rest.length; i++) {
+            rest[i] = i + 3;
+        }
+        vm.prank(operator);
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, rest));
+
+        vm.warp(block.timestamp + WINDOW);
+        vm.expectRevert(KalibraPool.SlashRuleNotMet.selector);
+        pool.slash(pid, bob);
     }
 
-    function test_slash_badProofsRevert() public {
-        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
-        h.goldChoice = 2; // claim the gold was B: not what the company committed
-        vm.expectRevert(KalibraPool.BadHoneypotProof.selector);
-        pool.slash(pid, bob, h);
-
-        h = _proof(bobKey, 2, 2);
-        h.expertChoice = 1; // claim bob answered A: not in his signed batch
-        vm.expectRevert(KalibraPool.BadAnswerProof.selector);
-        pool.slash(pid, bob, h);
-    }
-
-    function test_slash_oncePerHoneypotAndBoundedByMinStake() public {
+    function test_slash_eachTimeNeedsANewWrongAnswerAndCostsAtMostMinStake() public {
         vm.prank(bob);
         pool.stake(pid, 50e6);
-        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
-        pool.slash(pid, bob, h);
-        assertEq(pool.stakeOf(pid, bob), 50e6, "one honeypot costs minStake");
-        vm.expectRevert(KalibraPool.AlreadySlashed.selector);
-        pool.slash(pid, bob, h);
+        bool[N] memory wrong = _bobFailsChecks();
+        pool.slash(pid, bob);
+        assertEq(pool.stakeOf(pid, bob), 50e6, "one slash costs minStake");
+        vm.expectRevert(KalibraPool.SlashRuleNotMet.selector);
+        pool.slash(pid, bob);
+
+        wrong[3] = true;
+        pool.recordChecks(pid, bob, _proofs(bobKey, pid, wrong, _ids(3)));
+        vm.expectRevert(KalibraPool.DefenseWindowOpen.selector);
+        pool.slash(pid, bob);
+        vm.warp(block.timestamp + WINDOW);
+        pool.slash(pid, bob);
+        assertEq(pool.stakeOf(pid, bob), 40e6);
     }
 
     function test_slash_afterStakesUnlockReverts() public {
-        KalibraPool.HoneypotProof memory h = _proof(bobKey, 2, 2);
+        _bobFailsChecks();
         vm.warp(endTime + WINDOW);
         vm.expectRevert(KalibraPool.PoolEnded.selector);
-        pool.slash(pid, bob, h);
+        pool.slash(pid, bob);
+        bool[N] memory wrong;
+        KalibraPool.HoneypotProof[] memory hs = _proofs(bobKey, pid, wrong, _ids(5));
+        vm.expectRevert(KalibraPool.PoolEnded.selector);
+        pool.recordChecks(pid, bob, hs);
     }
 
     /// The digest must match what viem's signMessage hashes for the string web/src/lib/signing.ts builds.
     /// Expected value printed by web/scripts/answers-digest.mjs for the same inputs.
-    function test_answersDigest_matchesWebClient() public view {
-        assertEq(pool.answersDigest(7, keccak256("root"), 1_796_400_000_000), ANSWERS_DIGEST_FIXTURE);
+    function test_answersDigest_matchesWebClient() public {
+        vm.chainId(43113);
+        deployCodeTo(
+            "KalibraPool.sol:KalibraPool", abi.encode(address(usdc), admin, operator, treasury, FEE), DIGEST_POOL
+        );
+        assertEq(
+            KalibraPool(DIGEST_POOL).answersDigest(7, keccak256("root"), 1_796_400_000_000), ANSWERS_DIGEST_FIXTURE
+        );
     }
 
     // ---------------- close ----------------
@@ -472,6 +623,39 @@ contract KalibraPoolTest is Test {
         vm.prank(company);
         vm.expectRevert(KalibraPool.PoolIsClosed.selector);
         pool.closePool(pid);
+    }
+
+    function test_closePool_sendsUnusedSlashedStakeToTreasuryNotCompany() public {
+        _bobFailsChecks();
+        pool.slash(pid, bob);
+        _postAndFinalize(30e6, 20e6);
+        vm.warp(endTime + WINDOW);
+        uint256 c0 = usdc.balanceOf(company);
+        uint256 t0 = usdc.balanceOf(treasury);
+        vm.prank(company);
+        pool.closePool(pid);
+        assertEq(usdc.balanceOf(company), c0 + BUDGET - 50e6, "company gets only its own unused budget");
+        assertEq(usdc.balanceOf(treasury), t0 + MIN_STAKE, "slashed stake goes to the treasury");
+    }
+
+    function test_postRoot_canPayExpertsFromTheSlashedPot() public {
+        _bobFailsChecks();
+        pool.slash(pid, bob);
+        (bytes32 root,,) = _tree(BUDGET, MIN_STAKE + 1);
+        vm.prank(operator);
+        vm.expectRevert(KalibraPool.RootTotalTooHigh.selector);
+        pool.postRoot(pid, root, BUDGET + MIN_STAKE + 1);
+        (, bytes32[] memory bp) = _postAndFinalize(BUDGET, MIN_STAKE);
+        vm.prank(bob);
+        pool.claim(pid, MIN_STAKE, bp);
+
+        vm.warp(endTime + WINDOW);
+        uint256 c0 = usdc.balanceOf(company);
+        uint256 t0 = usdc.balanceOf(treasury);
+        vm.prank(company);
+        pool.closePool(pid);
+        assertEq(usdc.balanceOf(company), c0, "the whole budget went to experts");
+        assertEq(usdc.balanceOf(treasury), t0, "and so did the slashed pot");
     }
 
     function test_closePool_waitsForLatePendingRoot() public {
@@ -531,7 +715,10 @@ contract KalibraPoolTest is Test {
         b1 = uint96(bound(b1, 1, 400e6));
         a2Extra = uint96(bound(a2Extra, 0, 100e6));
 
-        if (slashBob) pool.slash(pid, bob, _proof(bobKey, 2, 2));
+        if (slashBob) {
+            _bobFailsChecks();
+            pool.slash(pid, bob);
+        }
 
         (bytes32[] memory ap,) = _postAndFinalize(a1, b1);
         vm.prank(alice);
@@ -547,7 +734,7 @@ contract KalibraPoolTest is Test {
 
         KalibraPool.Pool memory p = pool.getPool(pid);
         assertLe(p.claimed, p.rootTotal);
-        assertEq(usdc.balanceOf(address(pool)), p.budget - p.claimed + p.totalStaked);
+        assertEq(usdc.balanceOf(address(pool)), p.budget + p.slashed - p.claimed + p.totalStaked);
     }
 
     function testFuzz_cannotClaimForOthers(address attacker, uint256 amount) public {

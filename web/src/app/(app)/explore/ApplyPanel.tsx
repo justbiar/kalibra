@@ -253,7 +253,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
                     : tx(`${usd(p.ratePerTask)} USDC for every accepted answer`, `Kabul edilen her cevap için ${usd(p.ratePerTask)} USDC`)
                 } />
               <Term k={tx("Stake", "Stake")} v={tx(`${usd(amount)} USDC, returned after the project ends`, `${usd(amount)} USDC, proje bitince geri ödenir`)} />
-              <Term k={tx("Quality checks", "Kalite kontrolü")} v={tx("Some tasks are hidden checks with a known answer. A wrong answer there slashes the stake.", "Bazı görevler cevabı bilinen gizli kontrollerdir. Orada yanlış cevap stake'ten kesilir.")} />
+              <Term k={tx("Quality checks", "Kalite kontrolü")} v={tx("Some tasks are hidden checks with a known answer. A wrong one there is not paid. The stake is cut only by the contract's own rule: at least 3 checks, 2 of them wrong, accuracy under 80%. The cut stake never goes to the company.", "Bazı görevler cevabı bilinen gizli kontrollerdir. Orada yanlış cevap ödenmez. Stake'i yalnızca kontratın kendi kuralı keser: en az 3 kontrol, 2'si yanlış, isabet %80'in altında. Kesilen para şirkete gitmez.")} />
               <Term
                 k={tx("Payouts", "Ödemeler")}
                 v={tx(

@@ -11,7 +11,7 @@ type Answers = Record<string, { choice: Choice; activeMs: number }>;
 /**
  * An expert submits a batch of answers, signed once by their wallet. Requires a stake in the pool.
  * The signature covers the Merkle root of the batch; each stored answer keeps the root, signature and its proof,
- * which is exactly what KalibraPool.slash needs to prove a wrong honeypot answer on chain.
+ * which is exactly what KalibraPool.recordChecks needs to put a check answer, right or wrong, on chain.
  */
 export function POST(req: NextRequest, ctx: RouteContext<"/api/pools/[id]/answers">) {
   return handle(async () => {

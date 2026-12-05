@@ -6,7 +6,7 @@ import { settleEpoch } from "@/server/settle";
 export const maxDuration = 60;
 
 /**
- * Close the current epoch: slash honeypot failures and post the new cumulative root.
+ * Close the current epoch: record check answers on chain, slash experts the contract's rule allows, and post the new cumulative root.
  * Triggered by the pool's company, by any expert with a stake in the pool (so pay never waits on the company),
  * or by an operator cron with OPERATOR_API_SECRET. Settling always applies the same rules to everyone's open answers.
  * The posted root stays vetoable by the company for the pool's challenge window.

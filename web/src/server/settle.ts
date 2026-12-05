@@ -34,10 +34,13 @@ export function answerPay(rate: bigint, hourly: boolean, activeMs: number): bigi
  * Closes an epoch for a pool:
  *  1. a wrong answer on a check task (honeypot) is not paid; the expert's other answers still are,
  *  2. an expert whose accuracy on the pool's check tasks is below MIN_CHECK_ACCURACY (after MIN_CHECKS of them)
- *     earns nothing this epoch, and if this epoch holds a new wrong signed check answer they are slashed on
- *     chain with a proof (the committed gold answer plus the expert's own signed answer) that KalibraPool checks,
- *  3. every other accepted answer earns ratePerTask,
- *  4. the new cumulative earnings tree is posted on chain with postRoot (vetoable by the company).
+ *     earns nothing this epoch,
+ *  3. every signed check answer, right or wrong, is recorded on chain with recordChecks (the committed gold
+ *     answer plus the expert's own signed answer, which KalibraPool checks). The contract applies the same rule
+ *     itself and lets a slash through only a full challenge window after the last wrong answer, so the right
+ *     answers are always on chain before any stake moves; experts it allows are slashed here,
+ *  4. every other accepted answer earns ratePerTask,
+ *  5. the new cumulative earnings tree is posted on chain with postRoot (vetoable by the company).
  */
 export async function settleEpoch(poolIdStr: string) {
   const poolId = BigInt(poolIdStr);
@@ -79,7 +82,7 @@ export async function settleEpoch(poolIdStr: string) {
   const rate = BigInt(meta.ratePerTask);
   const hourly = meta.payMode === "hour";
   const cumulative = new Map(base);
-  const toSlash: { account: Address; taskId: string; answer: Answer; amount: bigint }[] = [];
+  const toRecord: { account: Address; entries: [string, Answer][] }[] = [];
   const pendingWrites: [string, Awaited<ReturnType<typeof db.getAnswers>>][] = [];
   let newlyPaid = 0;
 
@@ -95,13 +98,10 @@ export async function settleEpoch(poolIdStr: string) {
     const lowAccuracy =
       wrongChecks >= 2 && checks.length >= MIN_CHECKS && (checks.length - wrongChecks) * 100 < checks.length * MIN_CHECK_ACCURACY;
 
-    // Slashing needs a proof, so it takes a new wrong answer that the expert signed (older unsigned answers cannot be proven).
-    const failed = lowAccuracy ? open.find(([taskId, a]) => isWrongCheck(taskId, a) && a.signed) : undefined;
-    if (failed) {
-      const stake = await readStake(poolId, getAddress(expert));
-      const amount = stake < pool.minStake ? stake : pool.minStake;
-      if (amount > 0n) toSlash.push({ account: getAddress(expert), taskId: failed[0], answer: failed[1], amount });
-    }
+    // Every signed check answer not yet on chain gets recorded, right ones too: that is what keeps a slash fair.
+    // The entries are the same objects as `answers`, so marking them recorded below is saved with this expert.
+    const unrecorded = checks.filter(([, a]) => a.signed && !a.checkTx);
+    if (unrecorded.length) toRecord.push({ account: getAddress(expert), entries: unrecorded });
 
     let earned = 0n;
     for (const [taskId, a] of open) {
@@ -126,49 +126,80 @@ export async function settleEpoch(poolIdStr: string) {
     pendingWrites.push([expert, answers]);
   }
 
-  // An epoch with no paid answer still records the unpaid ones (and any slash); it posts no root.
-  if (pendingWrites.length === 0) throw new HttpError(409, "Nothing to settle: no new answers");
+  const wallet = operatorClient();
+  const gold = honeypotTree(meta.honeypots, meta.salt);
+  const checks: NonNullable<Epoch["checks"]> = [];
+  for (const r of toRecord) {
+    if (!gold) break;
+    const proofs = r.entries.map(([taskId, a]) => {
+      const key = taskKey(taskId);
+      const goldIndex = [...gold.entries()].find(([, v]) => v[0] === key)![0];
+      return {
+        taskKey: key,
+        goldChoice: choiceNum(meta.honeypots[taskId]),
+        goldSalt: goldSalt(meta.salt, taskId),
+        goldProof: gold.getProof(goldIndex) as `0x${string}`[],
+        answersRoot: a.signed!.root,
+        signedAt: BigInt(a.signed!.ts),
+        signature: a.signed!.signature,
+        expertChoice: choiceNum(a.choice),
+        answerProof: a.signed!.proof,
+      };
+    });
+    const tx = await wallet.writeContract({
+      address: POOL,
+      abi: kalibraPoolAbi,
+      functionName: "recordChecks",
+      args: [poolId, r.account, proofs],
+    });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
+    if (receipt.status !== "success") throw new HttpError(500, `recordChecks reverted: ${tx}`);
+    for (const [, a] of r.entries) a.checkTx = tx;
+    const wrong = r.entries.filter(([taskId, a]) => meta.honeypots[taskId] !== a.choice).length;
+    checks.push({ account: r.account, right: r.entries.length - wrong, wrong, tx });
+  }
 
-  const slashed = toSlash.reduce((sum, x) => sum + x.amount, 0n);
+  // Slash every expert the contract's own rule allows now (the defense window after their last wrong answer passed).
+  const slashes: Epoch["slashes"] = [];
+  const now = (await publicClient.getBlock()).timestamp;
+  for (const expert of await db.getExperts(poolIdStr)) {
+    const account = getAddress(expert);
+    const [right, wrong, wrongAtLastSlash, lastWrongAt] = await publicClient.readContract({
+      address: POOL,
+      abi: kalibraPoolAbi,
+      functionName: "tallyOf",
+      args: [poolId, account],
+    });
+    const n = right + wrong;
+    const allowed =
+      n >= MIN_CHECKS &&
+      wrong >= 2 &&
+      right * 100 < n * MIN_CHECK_ACCURACY &&
+      wrong > wrongAtLastSlash &&
+      now >= lastWrongAt + pool.challengeWindow;
+    if (!allowed) continue;
+    const stake = await readStake(poolId, account);
+    const amount = stake < pool.minStake ? stake : pool.minStake;
+    if (amount === 0n) continue;
+    const tx = await wallet.writeContract({ address: POOL, abi: kalibraPoolAbi, functionName: "slash", args: [poolId, account] });
+    const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
+    if (receipt.status !== "success") throw new HttpError(500, `slash reverted: ${tx}`);
+    slashes.push({ account, amount: amount.toString(), tx });
+  }
+
+  // An epoch with no paid answer still records the unpaid ones, the check answers and any slash; it posts no root.
+  if (pendingWrites.length === 0 && slashes.length === 0) throw new HttpError(409, "Nothing to settle: no new answers");
+
+  const slashed = slashes.reduce((sum, x) => sum + BigInt(x.amount), 0n);
   const values = [...cumulative.entries()]
     .filter(([, v]) => v > 0n)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([account, v]) => [poolIdStr, getAddress(account), v.toString()] as [string, string, string]);
   const total = values.reduce((s, [, , v]) => s + BigInt(v), 0n);
-  if (total > pool.budget + slashed) {
-    throw new HttpError(409, `Earnings (${total}) exceed the pool budget (${pool.budget + slashed})`);
-  }
-
-  const wallet = operatorClient();
-  const slashes: Epoch["slashes"] = [];
-  const gold = toSlash.length ? honeypotTree(meta.honeypots, meta.salt) : null;
-  for (const s of toSlash) {
-    if (!gold || !s.answer.signed) continue;
-    const key = taskKey(s.taskId);
-    const goldIndex = [...gold.entries()].find(([, v]) => v[0] === key)![0];
-    const tx = await wallet.writeContract({
-      address: POOL,
-      abi: kalibraPoolAbi,
-      functionName: "slash",
-      args: [
-        poolId,
-        s.account,
-        {
-          taskKey: key,
-          goldChoice: choiceNum(meta.honeypots[s.taskId]),
-          goldSalt: goldSalt(meta.salt, s.taskId),
-          goldProof: gold.getProof(goldIndex) as `0x${string}`[],
-          answersRoot: s.answer.signed.root,
-          signedAt: BigInt(s.answer.signed.ts),
-          signature: s.answer.signed.signature,
-          expertChoice: choiceNum(s.answer.choice),
-          answerProof: s.answer.signed.proof,
-        },
-      ],
-    });
-    const receipt = await publicClient.waitForTransactionReceipt({ hash: tx });
-    if (receipt.status !== "success") throw new HttpError(500, `slash reverted: ${tx}`);
-    slashes.push({ account: s.account, amount: s.amount.toString(), tx });
+  // Roots may draw on the slashed pot too; it never goes back to the company.
+  const available = pool.budget + pool.slashed + slashed;
+  if (total > available) {
+    throw new HttpError(409, `Earnings (${total}) exceed the pool budget (${available})`);
   }
 
   let root: `0x${string}` = pool.root;
@@ -187,11 +218,11 @@ export async function settleEpoch(poolIdStr: string) {
   }
 
   for (const [expert, answers] of pendingWrites) await db.setAnswers(poolIdStr, expert, answers);
-  const epoch: Epoch = { n, root, total: total.toString(), values, postTx, slashes, at: Date.now() };
+  const epoch: Epoch = { n, root, total: total.toString(), values, postTx, slashes, checks, at: Date.now() };
   // Epochs with no paid answer post no root (postTx "0x"); they are kept as a record of the slashes and unpaid answers.
   await db.setEpochs(poolIdStr, [...epochs, epoch]);
 
-  return { epoch: n, root, total: total.toString(), postTx, slashes, paidAnswers: newlyPaid };
+  return { epoch: n, root, total: total.toString(), postTx, slashes, checks, paidAnswers: newlyPaid };
 }
 
 /** Proof for `account` against the root that is final on chain (what claim() checks). */

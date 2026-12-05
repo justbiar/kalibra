@@ -9,7 +9,7 @@ import { actionMessage, answersTree, type Choice, type SignedAction } from "../s
 
 const app = process.argv[2] ?? "https://kalibra-demo.selfbiar.workers.dev";
 const poolId = process.argv[3] ?? "9";
-const POOL = "0x7bba598a6Ae37eC430E5c579023fFC88259F4CC5" as Address;
+const POOL = "0x38A0a26274d2A894FF7885F3288fA02B8b1D9e81" as Address;
 const USDC = "0x9e1eB567330949E8AA709309fbCc67e5e405560A" as Address;
 const pub = createPublicClient({ chain: avalancheFuji, transport: http() });
 const ok = (cond: unknown, what: string) => {

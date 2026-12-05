@@ -80,8 +80,11 @@ const tasks = [
   { id: "t1", prompt: "Explain reentrancy", a: "good answer", b: "bad answer" },
   { id: "t2", prompt: "17 x 3?", a: "51", b: "54" },
   { id: "t3", prompt: 'Fix this: apiKey: "sk-proj-4fQ9xT2LmZ8vK1rB7nW3yH6cD0aE5gJ"', a: "use env var", b: "fine as is" },
+  { id: "t4", prompt: "Is 91 prime?", a: "yes", b: "no, 7 x 13" },
+  { id: "t5", prompt: "Capital of Australia?", a: "Canberra", b: "Sydney" },
 ];
-const honeypots = { t2: "A" } as const;
+// Three check tasks, so the contract's rule (at least 3 recorded, 2 wrong, under 80%) can apply.
+const honeypots = { t2: "A", t4: "B", t5: "A" } as const;
 
 async function createPool(salt: string) {
   await company.send(usdc, mockAbi, "approve", [pool, usd("100")]);
@@ -94,7 +97,7 @@ async function main() {
   for (const w of [company, honest, cheater]) await company.send(usdc, mockAbi, "mint", [w.address, usd("100")]);
   if (LIVE) {
     const cw = createWalletClient({ account: privateKeyToAccount(companyKey), chain, transport: http(rpc) });
-    for (const w of [honest, cheater]) await pub.waitForTransactionReceipt({ hash: await cw.sendTransaction({ to: w.address, value: parseUnits("0.02", 18) }) });
+    for (const w of [honest, cheater]) await pub.waitForTransactionReceipt({ hash: await cw.sendTransaction({ to: w.address, value: parseUnits(process.env.E2E_GAS || "0.02", 18) }) });
   }
 
   // ---------- pool 1: full happy path + slash ----------
@@ -103,7 +106,7 @@ async function main() {
   check("pool created", pid !== undefined, { pid });
 
   const listing = LIVE
-    ? { title: "Protocol test: slash by proof, veto limit", companyName: "Kalibra (test)", category: "Testing", description: "Automated end-to-end run of the payment guarantees: a cheater is slashed with an on-chain proof, a staked expert settles, a vetoed epoch is re-graded and paid, a third veto is refused.", requirements: "" }
+    ? { title: "Protocol test: on-chain check rule, veto limit", companyName: "Kalibra (test)", category: "Testing", description: "Automated end-to-end run of the payment guarantees: every check answer is recorded on chain, the contract slashes a cheater only by its own accuracy rule after the defense window, the slashed stake stays away from the company, a staked expert settles, a vetoed epoch is re-graded and paid, a third veto is refused.", requirements: "" }
     : { title: "E2E project", companyName: "E2E Co", category: "Testing", description: "End-to-end test pool.", requirements: "" };
   const badUpload = await honest.post(`/api/pools/${pid}/tasks`, "upload-tasks", pid, { listing, ratePerTask: usd("1").toString(), tasks, honeypots, salt });
   check("non-company cannot upload tasks", badUpload.status === 403, badUpload.body);
@@ -113,7 +116,7 @@ async function main() {
   check("company uploads tasks", up.status === 200, up.body);
 
   const listed = await (await fetch(`${app}/api/pools/${pid}/tasks?address=${honest.address}`)).json();
-  check("tasks API hides honeypots", !JSON.stringify(listed).includes("honeypot") && listed.tasks.length === 3);
+  check("tasks API hides honeypots", !JSON.stringify(listed).includes("honeypot") && listed.tasks.length === 5);
 
   const unstaked = await honest.answer(pid, { t1: { choice: "A", activeMs: 5000 } });
   check("answers need a stake", unstaked.status === 403, unstaked.body);
@@ -125,12 +128,20 @@ async function main() {
 
   // Answers can only claim active time the server clock saw pass since the tasks were opened.
   for (const w of [honest, cheater]) await fetch(`${app}/api/pools/${pid}/tasks?address=${w.address}`);
-  await new Promise((r) => setTimeout(r, 16_000));
+  await new Promise((r) => setTimeout(r, 20_000));
 
-  const a1 = await honest.answer(pid, { t1: { choice: "A", activeMs: 5000 }, t2: { choice: "A", activeMs: 4000 }, t3: { choice: "A", activeMs: 1000 } });
-  check("honest expert submits 3 answers", a1.status === 200 && a1.body.accepted === 3, a1.body);
-  const a2 = await cheater.answer(pid, { t1: { choice: "B", activeMs: 5000 }, t2: { choice: "B", activeMs: 5000 }, t3: { choice: "B", activeMs: 5000 } });
-  check("cheater submits 3 answers", a2.status === 200, a2.body);
+  const a1 = await honest.answer(pid, {
+    t1: { choice: "A", activeMs: 3500 },
+    t2: { choice: "A", activeMs: 3500 },
+    t3: { choice: "A", activeMs: 1000 },
+    t4: { choice: "B", activeMs: 3500 },
+    t5: { choice: "A", activeMs: 3500 },
+  });
+  check("honest expert submits 5 answers", a1.status === 200 && a1.body.accepted === 5, a1.body);
+  // The cheater gets two of the three check tasks wrong (t2, t5): 33% accuracy.
+  const all = (c: Choice) => Object.fromEntries(tasks.map((t) => [t.id, { choice: c, activeMs: 3500 }]));
+  const a2 = await cheater.answer(pid, all("B"));
+  check("cheater submits 5 answers", a2.status === 200, a2.body);
 
   const forged = await fetch(`${app}/api/pools/${pid}/answers`, {
     method: "POST",
@@ -149,23 +160,41 @@ async function main() {
   // A staked expert settles: pay does not wait on the company.
   const s1 = await honest.post(`/api/pools/${pid}/settle`, "settle", pid, {});
   check("staked expert settles epoch 1", s1.status === 200, s1.body);
-  // honest: t1 + t2 paid, t3 too fast (1s) -> 2 USDC; cheater failed honeypot -> 0 and slashed
-  check("honest earns 2 answers, cheater slashed", s1.body.total === usd("2").toString() && s1.body.slashes.length === 1 && s1.body.paidAnswers === 2);
-  check("cheater stake slashed on chain by proof", (await pub.readContract({ address: pool, abi: kalibraPoolAbi, functionName: "stakeOf", args: [BigInt(pid), cheater.address] })) === 0n);
+  // honest: t1, t2, t4, t5 paid, t3 too fast (1s) -> 4 USDC; cheater under 80% on checks -> 0, not slashed yet
+  check("honest earns 4 answers, cheater earns nothing", s1.body.total === usd("4").toString() && s1.body.paidAnswers === 4 && s1.body.slashes.length === 0, s1.body);
+  const tally = (a: Address) => pub.readContract({ address: pool, abi: kalibraPoolAbi, functionName: "tallyOf", args: [BigInt(pid), a] });
+  const [hr, hw] = await tally(honest.address);
+  const [cr, cw] = await tally(cheater.address);
+  check("every check answer is on chain, right ones too", hr === 3 && hw === 0 && cr === 1 && cw === 2, { honest: [hr, hw], cheater: [cr, cw] });
+
+  let earlySlash = false;
+  try {
+    await company.send(pool, kalibraPoolAbi, "slash", [BigInt(pid), cheater.address]);
+  } catch {
+    earlySlash = true;
+  }
+  check("nobody can slash inside the defense window", earlySlash);
 
   let p = await (await fetch(`${app}/api/pools/${pid}/payouts?address=${honest.address}`)).json();
   check("no proof before challenge window ends", p.mine === null && p.pending !== null, p.pending);
 
   await warp(121);
   p = await (await fetch(`${app}/api/pools/${pid}/payouts?address=${honest.address}`)).json();
-  check("proof after window", p.mine?.cumulative === usd("2").toString(), p.mine);
+  check("proof after window", p.mine?.cumulative === usd("4").toString(), p.mine);
 
   const before = await bal(honest.address);
   await honest.send(pool, kalibraPoolAbi, "claim", [BigInt(pid), BigInt(p.mine.cumulative), p.mine.proof]);
-  check("honest claims 2 USDC on chain", (await bal(honest.address)) - before === usd("2"));
+  check("honest claims 4 USDC on chain", (await bal(honest.address)) - before === usd("4"));
 
   const cp = await (await fetch(`${app}/api/pools/${pid}/payouts?address=${cheater.address}`)).json();
   check("cheater has nothing to claim", cp.mine === null);
+
+  // After the defense window the contract's rule lets the slash through; the stake goes to the slashed pot.
+  const s2a = await company.post(`/api/pools/${pid}/settle`, "settle", pid, {});
+  check("after the window, settle slashes the cheater", s2a.status === 200 && s2a.body.slashes.length === 1, s2a.body);
+  check("cheater stake slashed on chain", (await pub.readContract({ address: pool, abi: kalibraPoolAbi, functionName: "stakeOf", args: [BigInt(pid), cheater.address] })) === 0n);
+  const after = await pub.readContract({ address: pool, abi: kalibraPoolAbi, functionName: "getPool", args: [BigInt(pid)] });
+  check("slashed stake is held apart from the company's budget", after.slashed === usd("2") && after.budget === usd("19.5"), { slashed: after.slashed, budget: after.budget });
 
   const again = await company.post(`/api/pools/${pid}/settle`, "settle", pid, {});
   check("second settle with no new answers is refused", again.status === 409, again.body);
@@ -176,6 +205,12 @@ async function main() {
   await company.post(`/api/pools/${pid2}/tasks`, "upload-tasks", pid2, { listing, ratePerTask: usd("1").toString(), tasks, honeypots, salt: salt2 });
   await honest.send(usdc, mockAbi, "approve", [pool, usd("2")]);
   await honest.send(pool, kalibraPoolAbi, "stake", [BigInt(pid2), usd("2")]);
+  // The server clock counts active time from when the tasks were opened (and from the last batch after that).
+  const openTasks = async () => {
+    await fetch(`${app}/api/pools/${pid2}/tasks?address=${honest.address}`);
+    await new Promise((r) => setTimeout(r, 7_000));
+  };
+  await openTasks();
   await honest.answer(pid2, { t1: { choice: "A", activeMs: 5000 } });
   const s2 = await company.post(`/api/pools/${pid2}/settle`, "settle", pid2, {});
   check("pool 2 settle", s2.status === 200, s2.body);
@@ -183,6 +218,7 @@ async function main() {
   await warp(121);
   const p2 = await (await fetch(`${app}/api/pools/${pid2}/payouts?address=${honest.address}`)).json();
   check("vetoed root is not claimable", p2.mine === null && p2.pending === null);
+  await new Promise((r) => setTimeout(r, 7_000));
   await honest.answer(pid2, { t3: { choice: "A", activeMs: 5000 } });
   const s3 = await honest.post(`/api/pools/${pid2}/settle`, "settle", pid2, {});
   check("after a veto, the vetoed work is graded again and paid with the new work", s3.status === 200 && s3.body.total === usd("2").toString(), s3.body);

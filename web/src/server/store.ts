@@ -136,6 +136,8 @@ export type Answer = {
   reason?: string;
   /** The signed batch this answer came in: root, signature time and signature, and this answer's proof. */
   signed?: { root: `0x${string}`; ts: number; signature: `0x${string}`; proof: `0x${string}`[] };
+  /** For a check task: the recordChecks transaction that put this answer on chain. */
+  checkTx?: `0x${string}`;
 };
 
 /** Server time plus the latest chain block at that moment, so anyone can check the window against block timestamps. */
@@ -148,6 +150,8 @@ export type Epoch = {
   values: [string, string, string][]; // [poolId, account, cumulativeAmount] in tree order
   postTx: `0x${string}`;
   slashes: { account: string; amount: string; tx: `0x${string}` }[];
+  /** recordChecks transactions of this epoch: every signed check answer, right or wrong, goes on chain. */
+  checks?: { account: string; right: number; wrong: number; tx: `0x${string}` }[];
   at: number;
   vetoed?: boolean;
 };

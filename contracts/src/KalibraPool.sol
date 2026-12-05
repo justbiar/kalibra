@@ -14,10 +14,16 @@ import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
 ///         cumulative Merkle root of earnings each epoch, the company can veto a
 ///         root during its challenge window, and experts claim the difference
 ///         between their cumulative entitlement and what they already claimed.
-///         Experts that fail honeypot (gold standard) tasks get slashed by proof:
-///         anyone can submit the company's committed gold answer and the
-///         expert's own signed answer, and the contract checks both. The
-///         slashed stake is added back to the pool budget.
+///         Check (honeypot) answers are recorded on chain by proof: the company's
+///         committed gold answer plus the expert's own signed answer. Anyone can
+///         record one, right or wrong. An expert is slashed only under the rule the
+///         contract itself enforces: at least MIN_CHECKS recorded, at least
+///         MIN_WRONG_CHECKS of them wrong, accuracy below MIN_CHECK_ACCURACY, and a
+///         full challenge window since the last wrong one, in which the operator or
+///         anyone holding the proofs records the expert's right answers too.
+///         Slashed stake goes to a separate pot that can only pay experts through a
+///         root; whatever is left of it when the pool closes goes to the treasury.
+///         It never returns to the company, so a company gains nothing by slashing.
 ///         The company can veto at most MAX_VETOES roots per pool, and each veto
 ///         extends the pool's deadline so a corrected root can still be posted:
 ///         a company cannot keep experts unpaid by vetoing until the pool closes.
@@ -30,6 +36,10 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     uint64 public constant MIN_CHALLENGE_WINDOW = 60; // seconds
     uint64 public constant MAX_CHALLENGE_WINDOW = 7 days;
     uint8 public constant MAX_VETOES = 2;
+    /// @notice The check-task rule, enforced here and mirrored by the operator's settlement.
+    uint32 public constant MIN_CHECKS = 3;
+    uint32 public constant MIN_WRONG_CHECKS = 2;
+    uint32 public constant MIN_CHECK_ACCURACY = 80; // percent
 
     IERC20 public immutable usdc;
 
@@ -45,7 +55,8 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         uint8 vetoes; // roots the company has vetoed so far, at most MAX_VETOES
         uint64 closesAt; // endTime + challengeWindow, pushed back by each veto; roots, slashes and stakes stop here
         uint256 minStake;
-        uint256 budget; // USDC available to pay experts (deposits + top-ups + slashes, net of fee)
+        uint256 budget; // USDC the company put in to pay experts (deposits + top-ups, net of fee)
+        uint256 slashed; // slashed stake: pays experts through roots, the rest goes to the treasury, never to the company
         uint256 claimed; // total USDC claimed by experts
         uint256 totalStaked;
         bytes32 root; // finalized cumulative root
@@ -60,10 +71,20 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     mapping(uint256 => Pool) internal _pools;
     mapping(uint256 => mapping(address => uint256)) public stakeOf;
     mapping(uint256 => mapping(address => uint256)) public claimedOf;
-    /// @notice poolId => expert => taskKey => already slashed for this honeypot.
-    mapping(uint256 => mapping(address => mapping(bytes32 => bool))) public slashedFor;
 
-    /// @notice Everything `slash` needs to prove an expert got a honeypot wrong.
+    /// @notice One expert's recorded check answers in one pool.
+    struct CheckTally {
+        uint32 right;
+        uint32 wrong;
+        uint32 wrongAtLastSlash; // `wrong` when they were last slashed: each slash needs a new wrong answer
+        uint64 lastWrongAt; // a slash waits a full challenge window after this, for the right answers to be recorded
+    }
+
+    /// @notice poolId => expert => taskKey => 0 not recorded, 1 right, 2 wrong.
+    mapping(uint256 => mapping(address => mapping(bytes32 => uint8))) public checkOf;
+    mapping(uint256 => mapping(address => CheckTally)) public tallyOf;
+
+    /// @notice Everything `recordChecks` needs to prove what an expert answered on a check task.
     /// @param taskKey keccak256 of the task id string.
     /// @param goldChoice The committed correct answer (1 = A, 2 = B).
     /// @param goldSalt Per-task salt of the honeypot leaf, so unrevealed honeypots stay hidden.
@@ -99,19 +120,15 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     event ToppedUp(uint256 indexed poolId, address indexed from, uint256 amount);
     event Staked(uint256 indexed poolId, address indexed expert, uint256 amount);
     event StakeWithdrawn(uint256 indexed poolId, address indexed expert, uint256 amount);
-    event Slashed(
-        uint256 indexed poolId,
-        address indexed expert,
-        uint256 amount,
-        bytes32 taskKey,
-        uint8 goldChoice,
-        uint8 expertChoice
+    event CheckRecorded(
+        uint256 indexed poolId, address indexed expert, bytes32 taskKey, bool correct, uint32 right, uint32 wrong
     );
+    event Slashed(uint256 indexed poolId, address indexed expert, uint256 amount, uint32 right, uint32 wrong);
     event RootPosted(uint256 indexed poolId, bytes32 root, uint256 total, uint64 finalizesAt);
     event RootFinalized(uint256 indexed poolId, bytes32 root, uint256 total);
     event RootVetoed(uint256 indexed poolId, bytes32 root, uint8 vetoes, uint64 closesAt);
     event Claimed(uint256 indexed poolId, address indexed expert, uint256 amount, uint256 cumulative);
-    event PoolClosed(uint256 indexed poolId, uint256 refund);
+    event PoolClosed(uint256 indexed poolId, uint256 refund, uint256 slashedToTreasury);
     event FeeUpdated(address treasury, uint16 feeBps);
 
     error InvalidParams();
@@ -134,8 +151,9 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
     error BadHoneypotProof();
     error BadAnswerProof();
     error BadAnswerSignature();
-    error AnswerWasCorrect();
-    error AlreadySlashed();
+    error AlreadyRecorded();
+    error SlashRuleNotMet();
+    error DefenseWindowOpen();
 
     constructor(IERC20 usdc_, address admin, address operator, address treasury_, uint16 feeBps_) {
         if (address(usdc_) == address(0) || admin == address(0) || treasury_ == address(0)) revert InvalidParams();
@@ -225,10 +243,16 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         if (p.pendingPostedAt != 0) revert PoolNotEnded();
 
         p.closed = true;
-        uint256 refund = p.budget - p.rootTotal;
+        // Roots draw on the budget first, then on the slashed pot. The company gets back only its own unused
+        // budget; the unused slashed pot goes to the treasury.
+        uint256 fromSlashed = p.rootTotal > p.budget ? p.rootTotal - p.budget : 0;
+        uint256 refund = p.budget - (p.rootTotal - fromSlashed);
+        uint256 toTreasury = p.slashed - fromSlashed;
         p.budget = p.rootTotal;
-        emit PoolClosed(poolId, refund);
+        p.slashed = 0;
+        emit PoolClosed(poolId, refund, toTreasury);
         if (refund > 0) usdc.safeTransfer(p.company, refund);
+        if (toTreasury > 0) usdc.safeTransfer(treasury, toTreasury);
     }
 
     // ------------------------------------------------------------------
@@ -290,7 +314,7 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         if (block.timestamp >= p.closesAt) revert PoolEnded();
         if (newRoot == bytes32(0)) revert InvalidParams();
         _finalize(poolId, p);
-        if (total > p.budget) revert RootTotalTooHigh();
+        if (total > p.budget + p.slashed) revert RootTotalTooHigh();
         // Cumulative: a new root can never pay out less in total than one already final.
         if (total < p.rootTotal) revert RootTotalDecreased();
 
@@ -300,33 +324,62 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         emit RootPosted(poolId, newRoot, total, uint64(block.timestamp) + p.challengeWindow);
     }
 
-    /// @notice Slash an expert who got a honeypot task wrong. Anyone may call it: the proof is the company's
+    /// @notice Record what an expert answered on check tasks. Anyone may call it: each proof is the company's
     ///         committed gold answer and the expert's own signed answer, so no trust in the caller is needed.
-    ///         One honeypot costs at most minStake; the slashed USDC goes to the pool budget.
-    function slash(uint256 poolId, address expert, HoneypotProof calldata h) external nonReentrant {
+    ///         Right answers count as much as wrong ones, so a caller cannot pick only the wrong ones: the
+    ///         operator records every check answer each epoch, and a slash waits a full challenge window.
+    function recordChecks(uint256 poolId, address expert, HoneypotProof[] calldata hs) external {
+        Pool storage p = _pool(poolId);
+        if (p.closed) revert PoolIsClosed();
+        if (block.timestamp >= p.closesAt) revert PoolEnded();
+        CheckTally storage t = tallyOf[poolId][expert];
+        for (uint256 i; i < hs.length; i++) {
+            HoneypotProof calldata h = hs[i];
+            if (checkOf[poolId][expert][h.taskKey] != 0) revert AlreadyRecorded();
+            bytes32 goldLeaf = keccak256(bytes.concat(keccak256(abi.encode(h.taskKey, h.goldChoice, h.goldSalt))));
+            if (!MerkleProof.verifyCalldata(h.goldProof, p.honeypotHash, goldLeaf)) revert BadHoneypotProof();
+            bytes32 answerLeaf = keccak256(bytes.concat(keccak256(abi.encode(h.taskKey, h.expertChoice))));
+            if (!MerkleProof.verifyCalldata(h.answerProof, h.answersRoot, answerLeaf)) revert BadAnswerProof();
+            if (ECDSA.recover(answersDigest(poolId, h.answersRoot, h.signedAt), h.signature) != expert) {
+                revert BadAnswerSignature();
+            }
+            bool correct = h.expertChoice == h.goldChoice;
+            checkOf[poolId][expert][h.taskKey] = correct ? 1 : 2;
+            if (correct) {
+                t.right += 1;
+            } else {
+                t.wrong += 1;
+                t.lastWrongAt = uint64(block.timestamp);
+            }
+            emit CheckRecorded(poolId, expert, h.taskKey, correct, t.right, t.wrong);
+        }
+    }
+
+    /// @notice Slash an expert whose recorded check answers break the rule: at least MIN_CHECKS recorded, at
+    ///         least MIN_WRONG_CHECKS wrong, accuracy below MIN_CHECK_ACCURACY, a new wrong answer since their
+    ///         last slash, and a full challenge window since that answer was recorded. Anyone may call it.
+    ///         It costs at most minStake, and the USDC goes to the slashed pot, never to the company.
+    function slash(uint256 poolId, address expert) external nonReentrant {
         Pool storage p = _pool(poolId);
         if (p.closed) revert PoolIsClosed();
         // Same deadline as withdrawStake: once stakes unlock, they can no longer be slashed.
         if (block.timestamp >= p.closesAt) revert PoolEnded();
-        if (slashedFor[poolId][expert][h.taskKey]) revert AlreadySlashed();
-
-        bytes32 goldLeaf = keccak256(bytes.concat(keccak256(abi.encode(h.taskKey, h.goldChoice, h.goldSalt))));
-        if (!MerkleProof.verifyCalldata(h.goldProof, p.honeypotHash, goldLeaf)) revert BadHoneypotProof();
-        bytes32 answerLeaf = keccak256(bytes.concat(keccak256(abi.encode(h.taskKey, h.expertChoice))));
-        if (!MerkleProof.verifyCalldata(h.answerProof, h.answersRoot, answerLeaf)) revert BadAnswerProof();
-        if (ECDSA.recover(answersDigest(poolId, h.answersRoot, h.signedAt), h.signature) != expert) {
-            revert BadAnswerSignature();
-        }
-        if (h.expertChoice == h.goldChoice) revert AnswerWasCorrect();
+        CheckTally storage t = tallyOf[poolId][expert];
+        uint256 n = uint256(t.right) + t.wrong;
+        if (
+            n < MIN_CHECKS || t.wrong < MIN_WRONG_CHECKS || uint256(t.right) * 100 >= n * MIN_CHECK_ACCURACY
+                || t.wrong <= t.wrongAtLastSlash
+        ) revert SlashRuleNotMet();
+        if (block.timestamp < uint256(t.lastWrongAt) + p.challengeWindow) revert DefenseWindowOpen();
 
         uint256 s = stakeOf[poolId][expert];
         uint256 amount = s < p.minStake ? s : p.minStake;
         if (amount == 0) revert NothingToSlash();
-        slashedFor[poolId][expert][h.taskKey] = true;
+        t.wrongAtLastSlash = t.wrong;
         stakeOf[poolId][expert] = s - amount;
         p.totalStaked -= amount;
-        p.budget += amount;
-        emit Slashed(poolId, expert, amount, h.taskKey, h.goldChoice, h.expertChoice);
+        p.slashed += amount;
+        emit Slashed(poolId, expert, amount, t.right, t.wrong);
     }
 
     // ------------------------------------------------------------------
@@ -351,11 +404,16 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
 
     /// @notice The EIP-191 digest of the message an expert signs to submit a batch of answers.
     ///         Byte for byte the string web/src/lib/signing.ts builds with actionMessage("submit-answers", ...),
-    ///         whose payload is {"answersRoot":"0x..."}.
-    function answersDigest(uint256 poolId, bytes32 answersRoot, uint256 signedAt) public pure returns (bytes32) {
+    ///         whose payload is {"answersRoot":"0x..."}. The chain id and this contract's address are part of
+    ///         the message, so a signature for one deployment proves nothing on another.
+    function answersDigest(uint256 poolId, bytes32 answersRoot, uint256 signedAt) public view returns (bytes32) {
         bytes32 payloadHash = keccak256(bytes.concat('{"answersRoot":"', _hex32(answersRoot), '"}'));
         bytes memory message = bytes.concat(
-            "Kalibra\naction: submit-answers\npool: ",
+            "Kalibra\nchain: ",
+            _dec(block.chainid),
+            "\ncontract: ",
+            _hexAddr(address(this)),
+            "\naction: submit-answers\npool: ",
             _dec(poolId),
             "\npayload: ",
             _hex32(payloadHash),
@@ -412,6 +470,19 @@ contract KalibraPool is AccessControl, ReentrancyGuard {
         out = new bytes(len);
         for (; v != 0; v /= 10) {
             out[--len] = bytes1(uint8(48 + (v % 10)));
+        }
+    }
+
+    /// @dev "0x" plus 40 lowercase hex digits.
+    function _hexAddr(address a) internal pure returns (bytes memory out) {
+        bytes16 digits = "0123456789abcdef";
+        bytes20 v = bytes20(a);
+        out = new bytes(42);
+        out[0] = "0";
+        out[1] = "x";
+        for (uint256 i; i < 20; i++) {
+            out[2 + 2 * i] = digits[uint8(v[i]) >> 4];
+            out[3 + 2 * i] = digits[uint8(v[i]) & 0x0f];
         }
     }
 
