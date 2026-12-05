@@ -1,0 +1,145 @@
+{
+  "voice": "nPczCjzI2devNBz1zQrb",
+  "model": "eleven_multilingual_v2",
+  "scenes": [
+    {
+      "id": "s1-hook",
+      "lines": [
+        [
+          "Yapay zekâ modellerini en çok eğiten şey, insan geri bildirimi.",
+          "What trains AI models most is human feedback."
+        ],
+        [
+          "Hangi cevap daha iyi, hangisi yanlış: bunu uzmanlar söylüyor.",
+          "Which answer is better, which one is wrong: experts decide."
+        ],
+        [
+          "Kalibra, bu işi Avalanche üzerinde adil ve denetlenebilir hale getiriyor.",
+          "Kalibra makes this work fair and auditable on Avalanche."
+        ]
+      ]
+    },
+    {
+      "id": "s2-problem",
+      "lines": [
+        [
+          "Bugün bu uzmanlar, ödemeyi platformun insafına bırakıyor.",
+          "Today these experts are paid at the platform's mercy."
+        ],
+        [
+          "Çalışılan saat, çoğu zaman bir tarayıcı eklentisinin söylediği kadar sayılıyor.",
+          "Hours worked are often whatever a browser extension says."
+        ],
+        [
+          "Şirket ise parasının hangi etikete gittiğini göremiyor.",
+          "And the company cannot see which label its money paid for."
+        ],
+        [
+          "İki taraf da birbirine körü körüne güvenmek zorunda.",
+          "Both sides have to trust each other blindly."
+        ]
+      ]
+    },
+    {
+      "id": "s3-solution",
+      "lines": [
+        [
+          "Kalibra'da şirket, bütçeyi iş başlamadan USDC olarak escrow'a kilitler.",
+          "On Kalibra the company locks the budget in USDC escrow before work starts."
+        ],
+        [
+          "Uzman önce ücretsiz bir yetkinlik testini geçer, sonra stake eder.",
+          "The expert first passes a free skills test, then stakes."
+        ],
+        [
+          "Görevlerin arasına gizli kontrol soruları serpiştirilir.",
+          "Hidden check questions are mixed in with the tasks."
+        ],
+        [
+          "İsabeti yüzde seksenin altına düşen uzmanın stake'i, zincirdeki kanıtla kesilir.",
+          "An expert whose accuracy falls below 80% is slashed with an onchain proof."
+        ]
+      ]
+    },
+    {
+      "id": "s4-company",
+      "lines": [
+        [
+          "Şirket projesini Claude ile MCP üzerinden ya da formla açar.",
+          "The company opens a project with Claude over MCP, or with a form."
+        ],
+        [
+          "Kalibra AI, işin türüne göre ödeme şeklini seçer: cevap başına ya da saat başına.",
+          "Kalibra AI picks how to pay for the kind of work: per answer or per hour."
+        ],
+        [
+          "Şirket alan adını doğrular, ilanında onaylı rozeti görünür.",
+          "The company verifies its domain and its listing shows a verified badge."
+        ]
+      ]
+    },
+    {
+      "id": "s5-time",
+      "lines": [
+        [
+          "Saatlik işte asıl soru şu: kim gerçekten ne kadar çalıştı?",
+          "In hourly work the real question is: who actually worked how long?"
+        ],
+        [
+          "Tarayıcıda ölçülen süre kolayca şişirilebilir.",
+          "Time measured in the browser is easy to inflate."
+        ],
+        [
+          "Canlı testimizde tarayıcı yirmi altı dakika iddia etti.",
+          "In our live test the browser claimed 26 minutes."
+        ],
+        [
+          "Sunucu, görevlerin açıldığı andan beri yalnızca yirmi saniye geçtiğini gördü ve süreyi buna indirdi.",
+          "The server saw only 20 seconds pass since the tasks were opened, and cut the time to that."
+        ],
+        [
+          "Pencerenin iki ucundaki blok numaraları da kaydedildi: dokuz Fuji bloğu, yaklaşık on sekiz saniye.",
+          "The block numbers at both ends were recorded too: nine Fuji blocks, about 18 seconds."
+        ],
+        [
+          "Herkes bunu zincirden kontrol edebilir.",
+          "Anyone can check it on chain."
+        ]
+      ]
+    },
+    {
+      "id": "s6-payout",
+      "lines": [
+        [
+          "Her dönemin sonunda kazançlar bir Merkle ağacına dönüşür ve kökü kontrata yazılır.",
+          "At the end of each epoch, earnings become a Merkle tree and its root is written to the contract."
+        ],
+        [
+          "Şirket bütün cevapları indirip her ödemeyi kendisi hesaplar; yanlışsa itiraz süresinde veto eder.",
+          "The company downloads every answer, recomputes each payout, and vetoes a wrong one in the challenge window."
+        ],
+        [
+          "Uzman, USDC'sini kanıtıyla kendisi çeker. Kimsenin onayını beklemez.",
+          "The expert claims their USDC with a proof. No one has to approve it."
+        ]
+      ]
+    },
+    {
+      "id": "s7-avalanche",
+      "lines": [
+        [
+          "Kalibra, Fuji C-Chain'de Circle USDC ile çalışıyor.",
+          "Kalibra runs on the Fuji C-Chain with Circle USDC."
+        ],
+        [
+          "Gas'ı kendi KALI tokenı olan bir Avalanche L1'de de canlı. USDC'yi oraya taşıyacak ICTT kontratı da Fuji'de yayında.",
+          "It is also live on an Avalanche L1 whose gas is its own KALI token, and the ICTT contract that will carry USDC there is deployed on Fuji."
+        ],
+        [
+          "Kalibra: uzmanlığa adil ödeme, zincirde kanıtla.",
+          "Kalibra: fair pay for expertise, with proof on chain."
+        ]
+      ]
+    }
+  ]
+}

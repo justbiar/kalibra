@@ -38,3 +38,10 @@ contracts/broadcast/*/31337/
 
 # Local planning notes
 KALIBRA_BRIEF.md
+video/audio/
+video/frames/
+video/shots/
+video/*.mp4
+video/*.wav
+video/stills/
+video/*.mp3

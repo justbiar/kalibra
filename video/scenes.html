@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=DM+Sans:wght@400;500;700&family=Geist+Mono:wght@400;600&family=Instrument+Serif:ital@1&display=block" rel="stylesheet">
+<style>
+  :root { --canvas:#e3e2dd; --paper:#f7f6f2; --ink:#0b0a0c; --flame:#ff5a1f; --violet:#5b4cf0; --lemon:#f3ef8c; --mint:#1f9d6b; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { width:1920px; height:1080px; overflow:hidden; background:var(--canvas); color:var(--ink); font-family:"DM Sans",sans-serif; }
+  .scene { position:absolute; inset:0; opacity:0; }
+  .a { opacity:0; will-change:transform,opacity; }
+  .display { font-family:"Archivo",sans-serif; font-stretch:62%; font-weight:900; text-transform:uppercase; line-height:.86; letter-spacing:-.01em; }
+  .serif { font-family:"Instrument Serif",serif; font-style:italic; }
+  .mono { font-family:"Geist Mono",monospace; }
+  .kicker { font-size:22px; letter-spacing:.22em; text-transform:uppercase; color:rgba(11,10,12,.55); }
+  .card { background:var(--paper); border-radius:28px; box-shadow:0 1px 0 rgba(0,0,0,.04), 0 20px 60px -30px rgba(0,0,0,.35); }
+  .pill { display:inline-flex; align-items:center; gap:10px; padding:10px 20px; border-radius:999px; font-size:24px; font-weight:500; }
+  .shot { position:absolute; border-radius:22px; overflow:hidden; box-shadow:0 40px 90px -40px rgba(0,0,0,.55); background:#fff; }
+  .shot img { display:block; width:100%; transform-origin:0 0; }
+  #sub { position:absolute; left:50%; bottom:46px; transform:translateX(-50%); max-width:1500px; text-align:center; font-size:34px; line-height:1.3; font-weight:500;
+         color:#fff; background:rgba(11,10,12,.82); padding:14px 30px; border-radius:16px; opacity:0; }
+  #brand { position:absolute; left:56px; top:44px; font-size:44px; z-index:5; }
+  #brand b { color:var(--flame); }
+  .dot { width:18px; height:18px; border-radius:50%; background:var(--flame); display:inline-block; }
+  .num { font-family:"Archivo",sans-serif; font-stretch:75%; font-weight:800; }
+  .row { display:flex; align-items:center; }
+  table { border-collapse:collapse; width:100%; font-size:26px; }
+  td, th { padding:14px 18px; text-align:left; border-bottom:1px solid rgba(11,10,12,.08); }
+  th { font-size:19px; letter-spacing:.12em; text-transform:uppercase; color:rgba(11,10,12,.5); font-weight:500; }
+</style>
+</head>
+<body>
+<div id="brand" class="serif">kalibra<b>.</b></div>
+
+<!-- S1 hook -->
+<section class="scene" id="s1-hook">
+  <div style="position:absolute;left:150px;top:210px;">
+    <div class="kicker a" data-at="0:0.2">Avalanche · RLHF ve veri etiketleme</div>
+    <div class="display a" data-at="0:0.5" style="font-size:190px;margin-top:30px;">İnsan geri</div>
+    <div class="display a" data-at="0:0.8" style="font-size:190px;">bildirimi.</div>
+    <div class="a" data-at="1:0" style="margin-top:46px;display:flex;gap:22px;">
+      <div class="card" style="padding:26px 30px;width:330px;font-size:26px;"><div class="kicker" style="font-size:16px;">Cevap A</div><div style="margin-top:12px;">“Boğaz'ın uzunluğu yaklaşık 31 km.”</div></div>
+      <div class="card" style="padding:26px 30px;width:330px;font-size:26px;outline:4px solid var(--flame);"><div class="kicker" style="font-size:16px;color:var(--flame)">Cevap B · daha iyi</div><div style="margin-top:12px;">“Yaklaşık 31 km; Karadeniz'i Marmara'ya bağlar.”</div></div>
+    </div>
+  </div>
+  <div class="shot a" data-at="2:0" data-kb="0 0 1  -30 -20 1.05" style="right:100px;top:330px;width:760px;height:475px;"><img src="shots/landing.png"></div>
+</section>
+
+<!-- S2 problem -->
+<section class="scene" id="s2-problem">
+  <div style="position:absolute;left:150px;top:170px;">
+    <div class="kicker a" data-at="0:0">Sorun</div>
+    <div class="display a" data-at="0:0.2" style="font-size:120px;margin-top:20px;">Kör güven.</div>
+  </div>
+  <div style="position:absolute;left:150px;right:150px;top:470px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;">
+    <div class="card a" data-at="0:0.6" style="padding:40px;">
+      <div class="num" style="font-size:84px;color:var(--flame);">?</div>
+      <div style="font-size:34px;font-weight:700;margin-top:10px;">Ödeme</div>
+      <div style="font-size:26px;margin-top:10px;color:rgba(11,10,12,.65);">Ne zaman ve ne kadar ödeneceğine platform karar verir.</div>
+    </div>
+    <div class="card a" data-at="1:0" style="padding:40px;">
+      <div class="num mono" style="font-size:70px;color:var(--violet);">⏱ 4:12:09</div>
+      <div style="font-size:34px;font-weight:700;margin-top:10px;">Çalışma saati</div>
+      <div style="font-size:26px;margin-top:10px;color:rgba(11,10,12,.65);">Tarayıcı eklentisi ne derse o. Kimse kontrol edemez.</div>
+    </div>
+    <div class="card a" data-at="2:0" style="padding:40px;">
+      <div class="num" style="font-size:84px;color:var(--ink);">⌀</div>
+      <div style="font-size:34px;font-weight:700;margin-top:10px;">Şirketin verisi</div>
+      <div style="font-size:26px;margin-top:10px;color:rgba(11,10,12,.65);">Hangi etikete ödeme yaptığını göremez.</div>
+    </div>
+  </div>
+</section>
+
+<!-- S3 solution -->
+<section class="scene" id="s3-solution">
+  <div style="position:absolute;left:150px;top:150px;">
+    <div class="kicker a" data-at="0:0">Çözüm</div>
+    <div class="display a" data-at="0:0.2" style="font-size:110px;margin-top:16px;">Kurallar kontratta.</div>
+  </div>
+  <div style="position:absolute;left:150px;top:420px;display:flex;align-items:center;gap:34px;">
+    <div class="card a" data-at="0:0.5" style="padding:34px 40px;width:360px;">
+      <div class="kicker" style="font-size:16px;">Şirket</div>
+      <div class="num" style="font-size:64px;margin-top:8px;">48.75 <span style="font-size:32px;">USDC</span></div>
+      <div style="font-size:22px;color:rgba(11,10,12,.6);margin-top:6px;">iş başlamadan kilitlenir</div>
+    </div>
+    <div class="a num" data-at="0:1.2" style="font-size:64px;color:var(--flame);">→</div>
+    <div class="a" data-at="0:1.4" style="width:330px;height:330px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;text-align:center;">
+      <div><div class="kicker" style="color:rgba(255,255,255,.6);font-size:17px;">KalibraPool</div><div class="num" style="font-size:66px;margin-top:6px;">ESCROW</div><div class="mono" style="font-size:18px;color:rgba(255,255,255,.6);margin-top:8px;">Avalanche</div></div>
+    </div>
+    <div class="a num" data-at="1:0.2" style="font-size:64px;color:var(--flame);">←</div>
+    <div class="card a" data-at="1:0" style="padding:34px 40px;width:400px;">
+      <div class="kicker" style="font-size:16px;">Uzman</div>
+      <div style="font-size:28px;margin-top:12px;"><span style="color:var(--mint)">✓</span> Yetkinlik testi · ücretsiz</div>
+      <div style="font-size:28px;margin-top:10px;"><span style="color:var(--mint)">✓</span> 2 USDC stake</div>
+    </div>
+  </div>
+  <div style="position:absolute;left:150px;top:820px;display:flex;gap:14px;align-items:center;" id="checks">
+    <div class="kicker a" data-at="2:0" style="margin-right:18px;">Görevler</div>
+  </div>
+  <div class="card a" data-at="3:0" style="position:absolute;right:150px;top:770px;padding:26px 34px;width:470px;">
+    <div class="row" style="justify-content:space-between;"><span style="font-size:24px;">Kontrol isabeti</span><span class="num" id="acc" style="font-size:52px;color:var(--flame);">100%</span></div>
+    <div style="height:14px;border-radius:9px;background:rgba(11,10,12,.08);margin-top:12px;position:relative;overflow:hidden;"><div id="accbar" style="position:absolute;inset:0;width:100%;background:var(--mint);"></div><div style="position:absolute;left:80%;top:0;bottom:0;width:3px;background:var(--ink);"></div></div>
+    <div id="slash" style="font-size:22px;margin-top:12px;color:rgba(11,10,12,.6);">%80 altı: stake zincirde kanıtla kesilir</div>
+  </div>
+</section>
+
+<!-- S4 company -->
+<section class="scene" id="s4-company">
+  <div class="shot a" data-at="0:0" data-kb="0 0 1  -60 -40 1.08" style="left:110px;top:150px;width:1000px;height:625px;"><img src="shots/explore.png"></div>
+  <div class="card a" data-at="0:1.0" style="position:absolute;right:120px;top:190px;width:640px;padding:34px;">
+    <div class="kicker" style="font-size:16px;">Claude · MCP</div>
+    <div class="mono" style="font-size:22px;margin-top:14px;line-height:1.6;color:rgba(11,10,12,.8);">create_project_draft({<br>&nbsp;&nbsp;pay_mode: <b style="color:var(--flame)">"hour"</b>,<br>&nbsp;&nbsp;rate_usdc: 12,<br>&nbsp;&nbsp;qualification: [3 soru]<br>})</div>
+  </div>
+  <div class="shot a" data-at="1:0" data-kb="-600 -10 1.4  -640 -60 1.45" style="right:120px;top:470px;width:640px;height:470px;"><img src="shots/pool9.png"></div>
+  <div class="a" data-at="2:0" style="position:absolute;left:110px;top:820px;display:flex;gap:16px;">
+    <span class="pill" style="background:#d9f2e6;color:var(--mint);">✓ kalibra-demo.selfbiar.workers.dev</span>
+    <span class="pill" style="background:#e6e2fd;color:var(--violet);">Saatlik</span>
+    <span class="pill" style="background:rgba(11,10,12,.07);">Yetkinlik testi</span>
+  </div>
+</section>
+
+<!-- S5 time -->
+<section class="scene" id="s5-time">
+  <div style="position:absolute;left:150px;top:140px;">
+    <div class="kicker a" data-at="0:0">Saatlik iş</div>
+    <div class="display a" data-at="0:0.2" style="font-size:104px;margin-top:16px;">Kim ne kadar çalıştı?</div>
+  </div>
+  <div style="position:absolute;left:150px;right:150px;top:400px;display:grid;grid-template-columns:1fr 1fr;gap:40px;">
+    <div class="card a" data-at="1:0" style="padding:40px;">
+      <div class="kicker" style="font-size:17px;">Tarayıcının iddiası</div>
+      <div class="num mono" id="claim" style="font-size:150px;color:var(--flame);margin-top:6px;">00:00</div>
+      <div style="font-size:24px;color:rgba(11,10,12,.6);">dakika:saniye · eklenti ya da sekme ölçer</div>
+    </div>
+    <div class="card a" data-at="3:0" style="padding:40px;">
+      <div class="kicker" style="font-size:17px;">Sunucu saatinin gördüğü</div>
+      <div class="num mono" id="real" style="font-size:150px;color:var(--mint);margin-top:6px;">00:20</div>
+      <div style="font-size:24px;color:rgba(11,10,12,.6);">görevler açıldığından beri gerçekten geçen</div>
+    </div>
+  </div>
+  <div class="a" data-at="4:0" style="position:absolute;left:150px;right:150px;top:770px;">
+    <div class="kicker" style="font-size:17px;margin-bottom:14px;">Fuji blokları · yaklaşık 2 saniyede bir</div>
+    <div id="blocks" style="display:flex;gap:10px;"></div>
+  </div>
+</section>
+
+<!-- S6 payout -->
+<section class="scene" id="s6-payout">
+  <div style="position:absolute;left:150px;top:140px;">
+    <div class="kicker a" data-at="0:0">Ödeme</div>
+    <div class="display a" data-at="0:0.2" style="font-size:104px;margin-top:16px;">Herkes yeniden hesaplar.</div>
+  </div>
+  <svg class="a" data-at="0:0.8" style="position:absolute;left:150px;top:380px;" width="760" height="440" viewBox="0 0 760 440">
+    <g stroke="#0b0a0c" stroke-opacity=".25" stroke-width="3" fill="none"><path d="M380 110 L200 280 M380 110 L560 280"/></g>
+    <g font-family="Geist Mono" font-size="22" text-anchor="middle">
+      <rect x="220" y="30" width="320" height="96" rx="18" fill="#0b0a0c"/><text x="380" y="70" fill="#fff">root · havuz #9</text><text x="380" y="102" fill="#ff5a1f">0x0437…0427</text>
+      <g fill="#f7f6f2" stroke="#0b0a0c" stroke-opacity=".15"><rect x="80" y="280" width="240" height="110" rx="16"/><rect x="440" y="280" width="240" height="110" rx="16"/></g>
+      <g fill="#0b0a0c"><text x="200" y="325">0xB4F3…5547</text><text x="560" y="325">0x91D4…2d2F</text></g>
+      <g fill="#1f9d6b" font-size="26"><text x="200" y="366">2.40 USDC</text><text x="560" y="366">0.0395 USDC</text></g>
+    </g>
+  </svg>
+  <div class="card a" data-at="0:2.2" style="position:absolute;left:980px;top:380px;width:780px;padding:28px 34px;">
+    <div class="mono" style="font-size:24px;">postRoot(<span style="color:var(--flame)">poolId, root, total</span>)</div>
+    <div style="font-size:22px;color:rgba(11,10,12,.6);margin-top:8px;">toplam ≤ bütçe · hiçbir zaman önceki toplamın altına düşmez</div>
+  </div>
+  <div class="card a" data-at="1:0" style="position:absolute;left:980px;top:540px;width:780px;padding:28px 34px;">
+    <div class="row" style="justify-content:space-between;"><span style="font-size:28px;font-weight:700;">⤓ cevaplar.csv</span><span class="mono" style="font-size:20px;color:rgba(11,10,12,.55);">uzman · görev · seçim · süre · blok · ödendi mi</span></div>
+    <div style="height:14px;border-radius:9px;background:rgba(11,10,12,.08);margin-top:18px;position:relative;overflow:hidden;"><div id="veto" style="position:absolute;left:0;top:0;bottom:0;width:0;background:var(--violet);"></div></div>
+    <div style="font-size:22px;color:rgba(11,10,12,.6);margin-top:10px;">itiraz süresi · şirket en fazla 2 kez veto edebilir</div>
+  </div>
+  <div class="card a" data-at="2:0" style="position:absolute;left:980px;top:760px;width:780px;padding:28px 34px;display:flex;justify-content:space-between;align-items:center;">
+    <span class="mono" style="font-size:24px;">claim(poolId, cumulative, proof)</span><span class="num" style="font-size:46px;color:var(--mint);">✓ USDC</span>
+  </div>
+</section>
+
+<!-- S7 avalanche -->
+<section class="scene" id="s7-avalanche">
+  <div style="position:absolute;left:150px;top:150px;">
+    <div class="kicker a" data-at="0:0">Avalanche</div>
+  </div>
+  <div style="position:absolute;left:150px;right:150px;top:230px;display:grid;grid-template-columns:repeat(3,1fr);gap:34px;">
+    <div class="card a" data-at="0:0.3" style="padding:38px;">
+      <div class="kicker" style="font-size:16px;">C-Chain · Fuji</div><div class="num" style="font-size:58px;margin-top:10px;">Circle USDC</div>
+      <div class="mono" style="font-size:19px;color:rgba(11,10,12,.55);margin-top:12px;">KalibraPool 0xf152…bBB6</div>
+    </div>
+    <div class="card a" data-at="1:0" style="padding:38px;">
+      <div class="kicker" style="font-size:16px;">Kalibra L1 · zincir 288960</div><div class="num" style="font-size:58px;margin-top:10px;">Gas: KALI</div>
+      <div class="mono" style="font-size:19px;color:rgba(11,10,12,.55);margin-top:12px;">kalibra-l1.selfbiar.workers.dev</div>
+    </div>
+    <div class="card a" data-at="1:2.5" style="padding:38px;">
+      <div class="kicker" style="font-size:16px;">ICTT · Fuji</div><div class="num" style="font-size:58px;margin-top:10px;">Token Home</div>
+      <div class="mono" style="font-size:19px;color:rgba(11,10,12,.55);margin-top:12px;">0xfD5d…87a1 · doğrulanmış</div>
+    </div>
+  </div>
+  <div class="a" data-at="2:0" style="position:absolute;left:0;right:0;top:560px;text-align:center;">
+    <div class="serif" style="font-size:200px;line-height:1;">kalibra<span style="color:var(--flame)">.</span></div>
+    <div style="font-size:34px;margin-top:10px;">Uzmanlığa adil ödeme, zincirde kanıtla.</div>
+    <div class="mono" style="font-size:22px;color:rgba(11,10,12,.55);margin-top:24px;">kalibra.selfbiar.workers.dev · github.com/justbiar/kalibra</div>
+    <div style="font-size:16px;color:rgba(11,10,12,.4);margin-top:20px;">Seslendirme: ElevenLabs</div>
+  </div>
+</section>
+
+<div id="sub"></div>
+
+<script src="timeline.js"></script>
+<script>
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const ease = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const FADE = 0.45;
+const scenes = TL.scenes;
+for (const s of scenes) s.el = document.getElementById(s.id);
+
+// Check task chips for scene 3.
+const checks = document.getElementById("checks");
+const marks = ["✓","✓","✓","✓","✓","✗","✓","✗","✗"];
+marks.forEach((m, i) => {
+  const d = document.createElement("div");
+  d.className = "a chip";
+  d.dataset.at = `2:${0.2 + i * 0.18}`;
+  d.style.cssText = "width:64px;height:64px;border-radius:16px;display:grid;place-items:center;font-size:28px;background:var(--paper);";
+  d.dataset.mark = m;
+  d.textContent = i === 5 || i === 7 || i === 8 ? "◆" : "■";
+  d.style.color = i === 5 || i === 7 || i === 8 ? "var(--flame)" : "rgba(11,10,12,.25)";
+  checks.appendChild(d);
+});
+
+// Fuji blocks for scene 5.
+const blocksEl = document.getElementById("blocks");
+for (let n = 62137290; n <= 62137299; n++) {
+  const d = document.createElement("div");
+  d.className = "blk";
+  d.style.cssText = "flex:1;padding:14px 0;border-radius:14px;text-align:center;font-family:'Geist Mono';font-size:19px;background:var(--paper);opacity:.25;";
+  d.textContent = n;
+  blocksEl.appendChild(d);
+}
+
+function atTime(s, spec) {
+  const [line, off] = spec.split(":").map(Number);
+  return (s.spans[line]?.[0] ?? 0) + off;
+}
+
+function render(t) {
+  let sub = "";
+  for (const s of scenes) {
+    const lt = t - s.start;
+    const vis = lt >= -0.01 && lt < s.dur ? Math.min(clamp(lt / FADE), clamp((s.dur - lt) / FADE)) : 0;
+    s.el.style.opacity = s.id === "s1-hook" ? clamp((s.dur - lt) / FADE) * (lt >= 0 ? 1 : 0) : vis;
+    if (lt < -0.01 || lt > s.dur) continue;
+    for (const el of s.el.querySelectorAll(".a")) {
+      const p = ease((lt - atTime(s, el.dataset.at)) / 0.7);
+      el.style.opacity = p;
+      const kb = el.dataset.kb;
+      el.style.transform = `translateY(${(1 - p) * 40}px)`;
+      if (kb) {
+        const [x0, y0, s0, x1, y1, s1] = kb.split(/\s+/).map(Number);
+        const k = clamp(lt / s.dur);
+        el.querySelector("img").style.transform = `translate(${x0 + (x1 - x0) * k}px, ${y0 + (y1 - y0) * k}px) scale(${s0 + (s1 - s0) * k})`;
+      }
+    }
+    s.spans.forEach(([a, b], i) => { if (lt >= a - 0.05 && lt <= b + 0.25) sub = s.lines[i]; });
+    if (s.id === "s3-solution") {
+      const k = clamp((lt - atTime(s, "3:0")) / 2.2);
+      const acc = Math.round(100 - 33 * k);
+      document.getElementById("acc").textContent = acc + "%";
+      const bar = document.getElementById("accbar");
+      bar.style.width = acc + "%";
+      bar.style.background = acc < 80 ? "var(--flame)" : "var(--mint)";
+      document.getElementById("slash").style.color = acc < 80 ? "var(--flame)" : "rgba(11,10,12,.6)";
+      document.querySelectorAll(".chip").forEach((c) => {
+        const shown = lt > atTime(s, "3:0") + 0.2;
+        c.textContent = shown ? c.dataset.mark : c.style.color.includes("flame") ? "◆" : "■";
+        if (shown) c.style.color = c.dataset.mark === "✓" ? "var(--mint)" : "var(--flame)";
+      });
+    }
+    if (s.id === "s5-time") {
+      const k = ease((lt - atTime(s, "2:0")) / 3.0);
+      const secs = Math.round(26 * 60 * k);
+      document.getElementById("claim").textContent = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
+      const cut = lt > atTime(s, "3:0") + 1.2;
+      document.getElementById("claim").style.textDecoration = cut ? "line-through" : "none";
+      document.getElementById("claim").style.opacity = cut ? 0.45 : 1;
+      const bt = lt - atTime(s, "4:0");
+      document.querySelectorAll(".blk").forEach((b, i) => {
+        const on = bt > 0.25 + i * 0.32;
+        b.style.opacity = on ? 1 : 0.25;
+        b.style.background = on ? (i === 0 || i === 9 ? "var(--ink)" : "var(--lemon)") : "var(--paper)";
+        b.style.color = on && (i === 0 || i === 9) ? "#fff" : "var(--ink)";
+      });
+    }
+    if (s.id === "s6-payout") {
+      document.getElementById("veto").style.width = clamp((lt - atTime(s, "1:0.8")) / 4) * 100 + "%";
+    }
+  }
+  const el = document.getElementById("sub");
+  el.textContent = sub;
+  el.style.opacity = sub ? 1 : 0;
+}
+window.render = render;
+render(Number(new URLSearchParams(location.search).get("t") || 0));
+</script>
+</body>
+</html>

@@ -247,7 +247,11 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
           )}
           <Section title={tx("Contract and payment terms", "Kontrat ve ödeme koşulları")}>
             <ul className="space-y-2">
-              <Term k={tx("Pay", "Ödeme")} v={tx(`${usd(p.ratePerTask)} USDC for every accepted answer`, `Kabul edilen her cevap için ${usd(p.ratePerTask)} USDC`)} />
+              <Term k={tx("Pay", "Ödeme")} v={
+                  p.payMode === "hour"
+                    ? tx(`${usd(p.ratePerTask)} USDC per hour of active work, at most 10 minutes per answer`, `Aktif çalışma saati başına ${usd(p.ratePerTask)} USDC, cevap başına en fazla 10 dakika`)
+                    : tx(`${usd(p.ratePerTask)} USDC for every accepted answer`, `Kabul edilen her cevap için ${usd(p.ratePerTask)} USDC`)
+                } />
               <Term k={tx("Stake", "Stake")} v={tx(`${usd(amount)} USDC, returned after the project ends`, `${usd(amount)} USDC, proje bitince geri ödenir`)} />
               <Term k={tx("Quality checks", "Kalite kontrolü")} v={tx("Some tasks are hidden checks with a known answer. A wrong answer there slashes the stake.", "Bazı görevler cevabı bilinen gizli kontrollerdir. Orada yanlış cevap stake'ten kesilir.")} />
               <Term
