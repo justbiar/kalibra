@@ -1,6 +1,7 @@
 "use client";
 
 import { useConnect, useConnection, useConnectors, useDisconnect, useSwitchChain } from "wagmi";
+import { useT } from "@/lib/i18n";
 import { CHAIN, CHAIN_NAME } from "@/lib/chain";
 import { DEMO } from "@/lib/demo";
 import { EnterDemoButton } from "./DemoBar";
@@ -11,6 +12,7 @@ export function ConnectButton() {
   const { connect, isPending } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
+  const t = useT();
 
   if (!isConnected) {
     if (DEMO) return <EnterDemoButton />;
@@ -20,7 +22,7 @@ export function ConnectButton() {
         disabled={isPending || !connectors[0]}
         onClick={() => connect({ connector: connectors[0], chainId: CHAIN.id })}
       >
-        {isPending ? "Connecting…" : "Connect wallet"}
+        {isPending ? t.connecting : t.connect}
       </button>
     );
   }
@@ -31,7 +33,7 @@ export function ConnectButton() {
         className="btn-dark"
         onClick={() => switchChain({ chainId: CHAIN.id })}
       >
-        Switch to {CHAIN_NAME}
+        {t.switchTo} {CHAIN_NAME}
       </button>
     );
   }

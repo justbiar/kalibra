@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { NavDemoLink } from "@/components/DemoBar";
+import { LangSwitch } from "@/components/LangSwitch";
 import { Logo } from "@/components/Logo";
 import { ConnectButton } from "@/components/ConnectButton";
 import { SidebarLinks } from "@/components/AppSidebar";
@@ -21,6 +23,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
           <div className="rounded-xl bg-canvas px-3 py-2 text-[11px] leading-snug text-ink/55">
             <FujiNote />
           </div>
+          <div className="flex items-center justify-between gap-2 px-1">
+            <LangSwitch />
+            <NavDemoLink className="text-xs text-ink/60 underline underline-offset-2 hover:text-ink" />
+          </div>
           <ConnectButton />
         </div>
       </aside>
@@ -31,7 +37,10 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
             <Link href="/" aria-label="Kalibra home">
               <Logo className="h-5" />
             </Link>
-            <ConnectButton />
+            <span className="flex items-center gap-2">
+              <LangSwitch />
+              <ConnectButton />
+            </span>
           </div>
           {/* Three by two on phones so every link is visible without sideways scrolling. */}
           <nav className="grid grid-cols-3 gap-1 px-3 pb-2 sm:flex sm:overflow-x-auto">

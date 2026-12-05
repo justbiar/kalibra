@@ -1,27 +1,29 @@
 "use client";
 
 import Link from "next/link";
+import type { Dict } from "@/lib/dict";
+import { useT } from "@/lib/i18n";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./Icon";
 
 /** Shorter labels for the phone header, where six links share one screen width. */
-const SHORT: Record<string, string> = { "/work": "Work", "/company/new": "Post", "/company": "Projects" };
+const SHORT: Record<string, keyof Dict> = { "/work": "shortWork", "/company/new": "shortPost", "/company": "shortProjects" };
 
-const SECTIONS: { title: string; links: [string, string, IconName][] }[] = [
+const SECTIONS: { title: keyof Dict; links: [string, keyof Dict, IconName][] }[] = [
   {
-    title: "Experts",
+    title: "experts",
     links: [
-      ["/explore", "Explore", "compass"],
-      ["/work", "My work", "briefcase"],
-      ["/earnings", "Earnings", "wallet"],
-      ["/profile", "Profile", "user"],
+      ["/explore", "explore", "compass"],
+      ["/work", "myWork", "briefcase"],
+      ["/earnings", "earnings", "wallet"],
+      ["/profile", "profile", "user"],
     ],
   },
   {
-    title: "Companies",
+    title: "companies",
     links: [
-      ["/company/new", "Post a project", "plus"],
-      ["/company", "My projects", "layers"],
+      ["/company/new", "postProject", "plus"],
+      ["/company", "myProjects", "layers"],
     ],
   },
 ];
@@ -34,6 +36,8 @@ function isActive(path: string | null, href: string) {
 
 export function SidebarLinks({ mobile = false }: { mobile?: boolean }) {
   const path = usePathname();
+  const t = useT();
+  const L = (k: keyof Dict) => t[k] as string;
   if (mobile) {
     return SECTIONS.flatMap((s) => s.links).map(([href, label, icon]) => (
       <Link
@@ -42,14 +46,14 @@ export function SidebarLinks({ mobile = false }: { mobile?: boolean }) {
         className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${isActive(path, href) ? "bg-ink text-paper" : "text-ink/70"}`}
       >
         <Icon name={icon} className="h-3.5 w-3.5" />
-        <span className="sm:hidden">{SHORT[href] ?? label}</span>
-        <span className="hidden sm:inline">{label}</span>
+        <span className="sm:hidden">{L(SHORT[href] ?? label)}</span>
+        <span className="hidden sm:inline">{L(label)}</span>
       </Link>
     ));
   }
   return SECTIONS.map((s) => (
     <div key={s.title} className="space-y-1">
-      <div className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-ink/40">{s.title}</div>
+      <div className="px-3 pb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-ink/40">{L(s.title)}</div>
       {s.links.map(([href, label, icon]) => {
         const active = isActive(path, href);
         return (
@@ -61,7 +65,7 @@ export function SidebarLinks({ mobile = false }: { mobile?: boolean }) {
             }`}
           >
             <Icon name={icon} />
-            {label}
+            {L(label)}
           </Link>
         );
       })}

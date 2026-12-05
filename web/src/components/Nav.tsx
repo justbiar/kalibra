@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { NavDemoLink } from "./DemoBar";
+import { LangSwitch } from "./LangSwitch";
 import { ConnectButton } from "./ConnectButton";
 import { Logo } from "./Logo";
 import { NavLinks, NavLinksStatic } from "./NavLinks";
@@ -15,7 +17,9 @@ export function Nav() {
         <Suspense fallback={<NavLinksStatic />}>
           <NavLinks />
         </Suspense>
-        <span className="ml-2">
+        <span className="ml-2 flex items-center gap-1.5">
+          <LangSwitch className="hidden sm:inline-flex" />
+          <NavDemoLink className="btn-ghost hidden sm:inline-flex" />
           <ConnectButton />
         </span>
       </nav>

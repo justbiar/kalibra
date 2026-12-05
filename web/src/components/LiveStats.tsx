@@ -3,6 +3,7 @@
 import { CHAIN_NAME } from "@/lib/chain";
 import { formatUnits } from "viem";
 import { usePools } from "@/lib/hooks";
+import { useT } from "@/lib/i18n";
 import { USDC_DECIMALS } from "@/lib/wagmi";
 
 const fmt = (v: bigint) => {
@@ -13,14 +14,15 @@ const fmt = (v: bigint) => {
 /** Live numbers read straight from the KalibraPool contract on Fuji. */
 export function LiveStats() {
   const { pools, isLoading } = usePools();
+  const t = useT();
   const data = pools.map((p) => p.data).filter((p): p is NonNullable<typeof p> => Boolean(p));
   const sum = (k: "budget" | "claimed" | "totalStaked") => data.reduce((s, p) => s + p[k], 0n);
 
   const stats = [
-    ["Labeling pools", isLoading ? "…" : String(data.length)],
-    ["USDC in escrow", isLoading ? "…" : fmt(sum("budget") - sum("claimed"))],
-    ["Paid to experts", isLoading ? "…" : fmt(sum("claimed"))],
-    ["Expert stake at risk", isLoading ? "…" : fmt(sum("totalStaked"))],
+    [t.statPools, isLoading ? "…" : String(data.length)],
+    [t.statEscrow, isLoading ? "…" : fmt(sum("budget") - sum("claimed"))],
+    [t.statPaid, isLoading ? "…" : fmt(sum("claimed"))],
+    [t.statStake, isLoading ? "…" : fmt(sum("totalStaked"))],
   ];
 
   return (
@@ -31,7 +33,7 @@ export function LiveStats() {
           <span className="display text-6xl sm:text-7xl">{value}</span>
         </div>
       ))}
-      <p className="col-span-full text-right text-xs text-ink/45">Live from the KalibraPool contract on {CHAIN_NAME}</p>
+      <p className="col-span-full text-right text-xs text-ink/45">{t.statLive} {CHAIN_NAME}</p>
     </div>
   );
 }

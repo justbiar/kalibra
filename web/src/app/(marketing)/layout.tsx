@@ -1,8 +1,10 @@
 import { NETWORK_LABEL } from "@/lib/chain";
 import { Nav } from "@/components/Nav";
+import { getDict } from "@/lib/lang";
 import { Logo } from "@/components/Logo";
 
-export default function MarketingLayout({ children }: LayoutProps<"/">) {
+export default async function MarketingLayout({ children }: LayoutProps<"/">) {
+  const d = await getDict();
   return (
     <>
       <Nav />
@@ -10,7 +12,7 @@ export default function MarketingLayout({ children }: LayoutProps<"/">) {
       <footer className="mx-auto mb-6 flex w-full max-w-6xl flex-wrap items-center justify-between gap-4 px-5 text-xs text-ink/50 sm:px-8">
         <Logo className="h-5" />
         <span>
-          {NETWORK_LABEL} · test funds only · {process.env.NEXT_PUBLIC_DEMO_MODE === "1" ? "Demo USDC (open test token)" : "Circle test USDC"}
+          {NETWORK_LABEL} · {d.testFunds} · {process.env.NEXT_PUBLIC_DEMO_MODE === "1" ? d.demoToken : d.circleToken}
         </span>
       </footer>
     </>

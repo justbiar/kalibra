@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useT } from "@/lib/i18n";
 import { formatUnits } from "viem";
 import { useBalance, useConnect, useConnection, useConnectors } from "wagmi";
 import { CHAIN, CHAIN_NAME, GAS_SYMBOL, ON_L1 } from "@/lib/chain";
@@ -156,7 +157,7 @@ export function DemoBar() {
 /** Connect button for the demo: no extension, funds both wallets on entry. */
 export function EnterDemoButton({
   className = "btn",
-  label = "Enter demo",
+  label,
 }: {
   className?: string;
   label?: string;
@@ -165,6 +166,7 @@ export function EnterDemoButton({
   const { connectAsync, isPending } = useConnect();
   const [busy, setBusy] = useState("");
   const qc = useQueryClient();
+  const t = useT();
   return (
     <button
       className={className}
@@ -187,7 +189,7 @@ export function EnterDemoButton({
         }
       }}
     >
-      {busy || label}
+      {busy || label || t.enterDemo}
     </button>
   );
 }
@@ -238,17 +240,26 @@ const DEMO_URL = process.env.NEXT_PUBLIC_DEMO_URL || "";
 /** Hero call to action: enter the demo here, or go to the demo deployment from the main site. */
 export function DemoCta({ className = "btn-ghost" }: { className?: string }) {
   const { isConnected } = useConnection();
+  const t = useT();
   if (DEMO)
     return isConnected ? null : (
-      <EnterDemoButton
-        className={className}
-        label="Enter demo · no wallet needed"
-      />
+      <EnterDemoButton className={className} label={t.enterDemoLong} />
     );
   if (!DEMO_URL) return null;
   return (
     <a href={DEMO_URL} className={className}>
-      Try the demo · no wallet needed
+      {t.tryDemoLong}
+    </a>
+  );
+}
+
+/** Next to the wallet button on the main site: a link to the demo deployment. Hidden on the demo site itself. */
+export function NavDemoLink({ className = "btn-ghost" }: { className?: string }) {
+  const t = useT();
+  if (DEMO || !DEMO_URL) return null;
+  return (
+    <a href={DEMO_URL} className={className} title={t.tryDemoTitle}>
+      {t.tryDemo}
     </a>
   );
 }
