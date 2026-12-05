@@ -272,11 +272,16 @@ export function Workspace({ id }: { id: string }) {
                       <td className="font-mono text-xs">{(a.activeMs / 1000).toFixed(1)}s</td>
                       <td className="pr-5">
                         {a.epoch === undefined ? (
-                          <Badge>{tx("Awaiting settlement", "Ödeme bekliyor")}</Badge>
+                          <span className="whitespace-nowrap"><Badge>{tx("Awaiting settlement", "Ödeme bekliyor")}</Badge></span>
                         ) : a.paid ? (
-                          <Badge tone="open">{tx("Paid · epoch", "Ödendi · dönem")} {a.epoch}</Badge>
+                          <span className="whitespace-nowrap"><Badge tone="open">{tx("Paid · epoch", "Ödendi · dönem")} {a.epoch}</Badge></span>
                         ) : (
-                          <Badge tone="flame">{tx("Not paid:", "Ödenmedi:")} {a.reason}</Badge>
+                          <div className="py-1">
+                            <span className="whitespace-nowrap">
+                              <Badge tone="flame">{a.reason === "wrong answer on a check task" ? tx("Check task · wrong", "Kontrol görevi · yanlış") : tx("Not paid", "Ödenmedi")}</Badge>
+                            </span>
+                            {a.reason && <div className="mt-1 text-xs text-ink/55">{tx(a.reason)}</div>}
+                          </div>
                         )}
                       </td>
                     </tr>
@@ -357,8 +362,8 @@ export function Workspace({ id }: { id: string }) {
             <p>{tx("Judge accuracy first, then clarity. Some tasks have a known answer and check your attention.", "Önce doğruluğa, sonra açıklığa bak. Bazı görevlerin cevabı bilinir ve dikkatini ölçer.")}</p>
             <p>
               {tx(
-                "A wrong answer on a check task slashes your stake. Data you see was redacted in the company's browser before upload.",
-                "Kontrol görevinde yanlış cevap stake'inden kesilir. Gördüğün veri yüklemeden önce şirketin tarayıcısında redakte edildi.",
+                "A wrong answer on a check task is not paid. If your accuracy on check tasks falls below 80%, you lose the epoch's pay and part of your stake. Data you see was redacted in the company's browser before upload.",
+                "Kontrol görevine yanlış cevap ödenmez. Kontrol görevlerindeki isabetin %80'in altına düşerse o dönemin ödemesini ve stake'inin bir kısmını kaybedersin. Gördüğün veri yüklemeden önce şirketin tarayıcısında redakte edildi.",
               )}
             </p>
             <a className="flex items-center gap-1 text-xs text-paper/60 underline" href={`${EXPLORER}/address/${POOL_ADDRESS}`} target="_blank" rel="noreferrer">

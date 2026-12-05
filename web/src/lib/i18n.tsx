@@ -32,6 +32,11 @@ const LIB: Record<string, string> = {
   "Anyone with a wallet and a profile can join.": "Cüzdanı ve profili olan herkes katılabilir.",
   "Experts must link a GitHub account through OAuth first.": "Uzman önce OAuth ile bir GitHub hesabı bağlamalı.",
   "Experts must link an ORCID iD first (for researchers).": "Uzman önce bir ORCID iD bağlamalı (araştırmacılar için).",
+  // Reasons the server stores for unpaid answers (src/server/settle.ts).
+  "wrong answer on a check task": "kontrol görevine yanlış cevap",
+  "check accuracy below 80%": "kontrol isabeti %80'in altında",
+  "answered too fast": "çok hızlı cevaplandı",
+  "failed a honeypot task this epoch": "bu dönem bir kontrol görevi yanlış",
 };
 
 export function trText(s: string, lang: Lang): string {

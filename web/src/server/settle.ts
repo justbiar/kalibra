@@ -13,11 +13,25 @@ export const LEAF_TYPES = ["uint256", "address", "uint256"] as const;
 export const MIN_ACTIVE_MS = 3_000;
 
 /**
+ * Check-task rule. Anyone can miss one question, so a single wrong check answer only loses that answer's pay.
+ * The penalty starts when an expert's accuracy on all check tasks of the pool falls below MIN_CHECK_ACCURACY,
+ * and only once they have answered at least MIN_CHECKS of them. A single wrong check answer never costs stake.
+ */
+export const MIN_CHECKS = 3;
+export const MIN_CHECK_ACCURACY = 80; // percent
+
+export const REASON_WRONG_CHECK = "wrong answer on a check task";
+export const REASON_LOW_ACCURACY = `check accuracy below ${MIN_CHECK_ACCURACY}%`;
+export const REASON_TOO_FAST = "answered too fast";
+
+/**
  * Closes an epoch for a pool:
- *  1. experts who got a honeypot wrong earn nothing this epoch and are slashed on chain with a proof
- *     (the committed gold answer plus the expert's own signed answer) that KalibraPool checks itself,
- *  2. everyone else earns ratePerTask for each accepted answer,
- *  3. the new cumulative earnings tree is posted on chain with postRoot (vetoable by the company).
+ *  1. a wrong answer on a check task (honeypot) is not paid; the expert's other answers still are,
+ *  2. an expert whose accuracy on the pool's check tasks is below MIN_CHECK_ACCURACY (after MIN_CHECKS of them)
+ *     earns nothing this epoch, and if this epoch holds a new wrong signed check answer they are slashed on
+ *     chain with a proof (the committed gold answer plus the expert's own signed answer) that KalibraPool checks,
+ *  3. every other accepted answer earns ratePerTask,
+ *  4. the new cumulative earnings tree is posted on chain with postRoot (vetoable by the company).
  */
 export async function settleEpoch(poolIdStr: string) {
   const poolId = BigInt(poolIdStr);
@@ -67,24 +81,33 @@ export async function settleEpoch(poolIdStr: string) {
     const open = Object.entries(answers).filter(([, a]) => a.epoch === undefined);
     if (open.length === 0) continue;
 
-    const failed = open.find(([taskId, a]) => meta.honeypots[taskId] && meta.honeypots[taskId] !== a.choice);
-    const failedHoneypot = !!failed;
-    // Answers stored before signed batches existed cannot be proven on chain: they are still not paid.
-    if (failed && failed[1].signed) {
+    const isWrongCheck = (taskId: string, a: Answer) => !!meta.honeypots[taskId] && meta.honeypots[taskId] !== a.choice;
+    // Accuracy counts every check task the expert has answered in this pool, settled or not.
+    const checks = Object.entries(answers).filter(([taskId]) => meta.honeypots[taskId]);
+    const wrongChecks = checks.filter(([taskId, a]) => isWrongCheck(taskId, a)).length;
+    const lowAccuracy =
+      wrongChecks >= 2 && checks.length >= MIN_CHECKS && (checks.length - wrongChecks) * 100 < checks.length * MIN_CHECK_ACCURACY;
+
+    // Slashing needs a proof, so it takes a new wrong answer that the expert signed (older unsigned answers cannot be proven).
+    const failed = lowAccuracy ? open.find(([taskId, a]) => isWrongCheck(taskId, a) && a.signed) : undefined;
+    if (failed) {
       const stake = await readStake(poolId, getAddress(expert));
       const amount = stake < pool.minStake ? stake : pool.minStake;
       if (amount > 0n) toSlash.push({ account: getAddress(expert), taskId: failed[0], answer: failed[1], amount });
     }
 
     let earned = 0n;
-    for (const [, a] of open) {
+    for (const [taskId, a] of open) {
       a.epoch = n;
-      if (failedHoneypot) {
+      if (isWrongCheck(taskId, a)) {
         a.paid = false;
-        a.reason = "failed a honeypot task this epoch";
+        a.reason = REASON_WRONG_CHECK;
+      } else if (lowAccuracy) {
+        a.paid = false;
+        a.reason = REASON_LOW_ACCURACY;
       } else if (a.activeMs < MIN_ACTIVE_MS) {
         a.paid = false;
-        a.reason = "answered too fast";
+        a.reason = REASON_TOO_FAST;
       } else {
         a.paid = true;
         earned += rate;
@@ -95,7 +118,8 @@ export async function settleEpoch(poolIdStr: string) {
     pendingWrites.push([expert, answers]);
   }
 
-  if (newlyPaid === 0 && toSlash.length === 0) throw new HttpError(409, "Nothing to settle: no new answers");
+  // An epoch with no paid answer still records the unpaid ones (and any slash); it posts no root.
+  if (pendingWrites.length === 0) throw new HttpError(409, "Nothing to settle: no new answers");
 
   const slashed = toSlash.reduce((sum, x) => sum + x.amount, 0n);
   const values = [...cumulative.entries()]
@@ -156,7 +180,7 @@ export async function settleEpoch(poolIdStr: string) {
 
   for (const [expert, answers] of pendingWrites) await db.setAnswers(poolIdStr, expert, answers);
   const epoch: Epoch = { n, root, total: total.toString(), values, postTx, slashes, at: Date.now() };
-  // Slash-only epochs post no root (postTx "0x"); they are kept as a record of the slashes.
+  // Epochs with no paid answer post no root (postTx "0x"); they are kept as a record of the slashes and unpaid answers.
   await db.setEpochs(poolIdStr, [...epochs, epoch]);
 
   return { epoch: n, root, total: total.toString(), postTx, slashes, paidAnswers: newlyPaid };
