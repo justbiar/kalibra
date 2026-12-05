@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CompanyAvatar } from "@/components/CompanyAvatar";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useNow } from "@/lib/useNow";
@@ -122,9 +123,7 @@ function ProjectCard({ p, now, active, onClick }: { p: PoolSummary; now: bigint;
     >
       <div className="mb-4 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-ink text-sm font-semibold text-paper">
-            {l.companyName.slice(0, 1).toUpperCase()}
-          </span>
+          <CompanyAvatar name={l.companyName} company={p.company} />
           <span className="text-sm text-ink/65">{l.companyName}</span>
         </div>
         {status.label && <Badge tone={status.tone}>{status.label}</Badge>}

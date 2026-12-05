@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CompanyAvatar } from "@/components/CompanyAvatar";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
@@ -91,9 +92,7 @@ function WorkRow({ p, address, now, stake }: { p: PoolSummary; address: string; 
       href={`/work/${p.id}`}
       className="flex flex-wrap items-center gap-5 rounded-2xl border border-ink/10 bg-paper p-5 transition hover:border-ink/30"
     >
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ink font-semibold text-paper">
-        {(p.listing?.companyName ?? "#").slice(0, 1).toUpperCase()}
-      </span>
+      <CompanyAvatar name={p.listing?.companyName} company={p.company} className="h-11 w-11" />
       <div className="min-w-[12rem] flex-1">
         <div className="flex items-center gap-2">
           <span className="font-semibold">{poolTitle(p)}</span>

@@ -17,7 +17,8 @@ function Frame({ n, meta, children, dark = false }: { n?: string; meta?: string;
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
       <div className={`mt-6 flex items-end justify-between text-[14px] ${dark ? "text-paper/55" : "text-ink/50"}`}>
         <span className="font-semibold tracking-tight">
-          <span className={dark ? "text-paper" : "text-ink"}>kalibra</span> · 4Vision × Team1 Türkiye
+          <span className={`font-serif text-[1.35em] font-normal italic ${dark ? "text-paper" : "text-ink"}`}>kalibra</span>
+          <span className="mr-1 inline-block h-[0.45em] w-[0.45em] rounded-full bg-flame" /> · 4Vision × Team1 Türkiye
         </span>
         {meta && <span className="font-mono">{meta}</span>}
       </div>
@@ -54,8 +55,8 @@ const SLIDES: ReactNode[] = [
     <div className="flex flex-col justify-between px-[88px] pb-[64px] pt-[72px]">
       <div className="font-mono text-[15px] uppercase tracking-[0.2em] text-ink/50">AVALANCHE DEFI HACKATHON · PAYMENTS &amp; STABLECOINS</div>
       <div className="space-y-7">
-        <h1 className="display text-[190px] uppercase">
-          KALI<span className="text-flame">BRA</span>
+        <h1 className="flex items-end font-serif text-[230px] italic leading-[0.8] tracking-[-0.02em]">
+          kalibra<span className="mb-[0.1em] ml-[0.06em] inline-block h-[0.36em] w-[0.36em] rounded-full bg-flame" />
         </h1>
         <p className="max-w-[640px] text-[30px] leading-snug text-ink/80">
           Yapay zekâyı eğiten uzmanlar için USDC ile ödenen, merkeziyetsiz bir RLHF (insan geri bildirimiyle model eğitimi: uzmanlar AI cevaplarını puanlar) ve veri etiketleme pazarı.

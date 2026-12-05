@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
+import { CompanyAvatar } from "@/components/CompanyAvatar";
 import Link from "next/link";
 import { useConnect, useConnection, useConnectors } from "wagmi";
 import { CHAIN } from "@/lib/chain";
@@ -156,9 +157,7 @@ export function ApplyPanel({ pool: p, onClose }: { pool: PoolSummary; onClose: (
         <div className="flex-1 space-y-6 overflow-y-auto px-6 py-6">
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <span className="grid h-11 w-11 place-items-center rounded-xl bg-ink text-lg font-semibold text-paper">
-                {l.companyName.slice(0, 1).toUpperCase()}
-              </span>
+              <CompanyAvatar name={l.companyName} company={p.company} className="h-11 w-11 text-lg" />
               <div>
                 <div className="text-sm text-ink/60">{l.companyName}</div>
                 <h2 className="text-2xl font-semibold leading-tight">{l.title}</h2>
